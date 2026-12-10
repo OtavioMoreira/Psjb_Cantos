@@ -111,7 +111,8 @@ export function songTitleFor(info: ListingInfo): string {
 
 // ---------- PDF → letra ----------
 
-const MUSIC = /[«»ˆ˙Œ‰”=_&]/;
+// Sem o "_": na letra da partitura ele liga as vogais da sinalefa ("é_o", "na - da,_os").
+const MUSIC = /[«»ˆ˙Œ‰”=&]/;
 const CHORD = /^\(?[A-G](#|b)?(m|maj|min|dim|aug|sus|add|M)?[°º]?[0-9]*\+?(\/[A-G](#|b)?)?\)?$/;
 const CLITICS = /^(nos|vos|me|te|se|lhe|lhes)$/i;
 
@@ -127,6 +128,7 @@ const isText = (line: string) => !MUSIC.test(line) && (line.match(/\p{L}{3,}/gu)
  */
 export function joinSyllables(line: string): string {
   return line
+    .replace(/_/g, " ")
     .replace(/(\p{L}+)\s*-\s*(?=(\p{L}+))/gu, (_m, left: string, right: string) => {
       const keep = (CLITICS.test(right) && /(ai|ei|i|ar|er|ir|ou|am|em|e|a)$/i.test(left)) || (/^(a|o|as|os)$/i.test(right) && /(ai|ei)$/i.test(left));
       return keep ? `${left}-` : left;

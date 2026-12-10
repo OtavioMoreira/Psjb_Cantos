@@ -62,6 +62,8 @@ describe("joinSyllables", () => {
     expect(joinSyllables("Visitai a vossa vinha e prote - gei - a!")).toBe("Visitai a vossa vinha e protegei-a!");
     expect(joinSyllables("Dai - nos vida, e louva - remos")).toBe("Dai-nos vida, e louvaremos");
     expect(joinSyllables("A - le - lu - ia")).toBe("Aleluia");
+    expect(joinSyllables("e Santo é_o seu no - me!")).toBe("e Santo é o seu nome!");
+    expect(joinSyllables("e despediu, sem na - da,_os ri - cos.")).toBe("e despediu, sem nada, os ricos.");
   });
 });
 
@@ -88,6 +90,15 @@ describe("sheetToLyrics", () => {
     expect(r.lyrics).toBe(
       "**Iluminai a vossa face**\n\n1. Ó Pastor de Israel,\naparecei cheio de glória!\nDespertai vosso poder,\ne vinde logo nos salvar!\n\n" +
         "2. Voltai-vos para nós,\nVisitai a vossa vinha\nFoi a vossa mão direita\nprotegei o vosso rebento!",
+    );
+  });
+  it("salmo: linha com sinalefa (\"é_o\") é letra, não pauta", () => {
+    const r = sheetToLyrics(
+      ["Refrão: A mi - nh'al - ma se_a - le - gra no meu Deus.", "1. A minha alma engrandece ao Se - nhor,", "2. O Poderoso fez por mim ma - ra - vi - lhas,", "1. e se alegrou o meu espírito em Deus,", "2. e Santo é_o seu no - me!"],
+      "salmo",
+    );
+    expect(r.lyrics).toBe(
+      "**A minh'alma se alegra no meu Deus.**\n\n1. A minha alma engrandece ao Senhor,\ne se alegrou o meu espírito em Deus,\n\n2. O Poderoso fez por mim maravilhas,\ne Santo é o seu nome!",
     );
   });
   it("aclamação: refrão (aleluia), compositor e o versículo de cada domingo", () => {
