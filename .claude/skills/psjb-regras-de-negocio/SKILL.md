@@ -198,6 +198,7 @@ Os eixos:
     - a permissão é conferida no servidor: 403 para quem não é dono nem convidado (**inclusive admin**, porque a missa é pessoal) e 404 se a missa não existe;
     - `PUT /api/masses/:id/shares { userIds }` substitui a lista, recusa contas não ativas (400 com `invalidUserIds`) e ignora o próprio dono;
     - quem recebeu sai com `DELETE /api/masses/:id/shares/me`; o dono recebe 403 nessa rota.
+  - **Lista de cantos em PDF (10/12/2026):** no modal Compartilhar, a seção "Lista de cantos (PDF)" gera **1 página A4** para mandar no grupo do WhatsApp: logo da paróquia, "Cantos da missa", nome, data por extenso e horário, tempo (bolinha na cor litúrgica) e ano; depois cada momento **com canto** (os vazios saem), com o Nº, o título e o **tom desta missa**; o momento aparece só no 1º canto dele; moldura dourada e o rodapé "Quem canta reza duas vezes.". Muitos cantos: a letra diminui até caber (mínimo 55%). **"Enviar"** (só onde o aparelho compartilha arquivos, como o celular) abre o compartilhamento já com o PDF; **"Baixar"** salva `cantos-<nome>-<aaaa-mm-dd>.pdf`. Gerado no navegador (`lib/massListPdf.ts`, jsPDF sob demanda).
   - **Aviso por e-mail (24/11/2026):** quem **entra** na lista recebe "{dono} compartilhou uma missa com você", com nome, data por extenso e o link do editor. Quem já estava não recebe de novo; quem entra pelo link de convite não recebe (entrou sozinho). Falha no envio não desfaz o compartilhamento.
 
 ## 8. Modo Missa (`/missa?id=`): modo de apresentação na missa

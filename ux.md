@@ -458,6 +458,11 @@ Minhas Missas                         [+ Nova missa]
 Compartilhar missa                                  ✕
 Quem tiver acesso vê {missa} em Minhas Missas, pode
 editar os cantos, abrir no Modo Missa e baixar o PDF.
+┌ ♫ Lista de cantos (PDF) ──────────────────────┐
+│ Uma página com o momento, o número, o título  │
+│ e o tom de cada canto, para o WhatsApp.       │
+│ [↗ Enviar] [⤓ Baixar]                         │
+└───────────────────────────────────────────────┘
 ┌ 🔗 Link de convite (só com a API) ────────────┐
 │ Quem abrir o link e entrar na conta já passa  │
 │ a ter acesso a esta missa.                    │
@@ -477,7 +482,8 @@ Só aparecem pessoas com conta ativa.
 [Demonstração: salvo só neste aparelho…]
                  [Cancelar] [✓ Compartilhar com 2 pessoas]
 ```
-- **Link de convite** (só com a API): bloco em `surface-2` no topo do modal.
+- **Lista de cantos (PDF)** (10/12/2026): bloco em `surface-2` no topo do modal, para todos. "Enviar" (primário) só aparece onde o aparelho compartilha arquivos (`navigator.canShare({ files })`) e abre o compartilhamento já com o PDF; "Baixar" salva o arquivo. Sem cantos, os dois ficam desabilitados com "Escolha ao menos um canto para gerar a lista.".
+- **Link de convite** (só com a API): bloco em `surface-2` logo abaixo.
   - "Copiar link" vira "✓ Copiado" por 2 s. "Enviar" só aparece onde existe `navigator.share` (celular), que abre WhatsApp e afins.
   - "Desativar link" fica em vermelho e avisa no toast: "Link desativado. Quem já entrou continua com acesso."
 - **Busca:** com a API, vai ao servidor (com espera de 250 ms e "Buscando…"); na demonstração, filtra as contas do aparelho. Ignora acento e exige todos os termos. Cada linha é um alvo de 56 px que marca ou desmarca.

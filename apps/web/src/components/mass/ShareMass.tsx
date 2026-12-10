@@ -11,6 +11,7 @@ import { Modal } from "@/components/ui/Modal";
 import { Button } from "@/components/ui/Button";
 import { toast } from "@/components/ui/Toast";
 import { ROLE_LABEL } from "@/components/admin/UsersAdmin";
+import { MassListPdf } from "./MassListPdf";
 
 const pessoas = (n: number) => `${n} ${n === 1 ? "pessoa" : "pessoas"}`;
 
@@ -160,6 +161,8 @@ function ShareModal({ mass, onClose, onSave }: { mass: Mass; onClose: () => void
         Quem tiver acesso vê <strong className="text-ink">{mass.name || "esta missa"}</strong> em Minhas Missas, pode editar os cantos, abrir no
         Modo Missa e baixar o PDF. Só você exclui a missa ou muda o compartilhamento.
       </p>
+
+      <MassListPdf mass={mass} />
 
       {API_ENABLED && <InviteLink mass={mass} />}
 
