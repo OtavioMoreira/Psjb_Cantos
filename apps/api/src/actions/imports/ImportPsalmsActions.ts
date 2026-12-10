@@ -13,6 +13,8 @@ import type {
   ImportRun,
   PdfReader,
   PsalmSource,
+  SitePublisher,
+  SiteStateRepository,
   SongRepository,
 } from "../../interfaces/index.js";
 
@@ -24,17 +26,19 @@ type Deps = {
   flags: FlagRepository;
   storage: FileStorage;
   clock: Clock;
+  site: SitePublisher;
+  siteState: SiteStateRepository;
 };
 
 export type ImportOutcome = "created" | "linked" | "review" | "failed" | "skipped";
 
-/** Sem texto no PDF (partitura escaneada), a letra precisa ser digitada antes de aprovar. */
+/** Canto novo já entra visível (10/12/2026); sem texto no PDF (partitura escaneada), falta digitar a letra. */
 const createdMessage = (song: Song, pdf: Buffer | null) =>
   song.lyrics.trim()
-    ? "Canto novo, oculto até alguém aprovar."
+    ? "Canto novo, já visível no repertório."
     : pdf
-      ? "PDF escaneado (imagem, sem texto): digite a letra no editor antes de aprovar. Canto oculto."
-      : "Sem PDF na fonte: digite a letra no editor antes de aprovar. Canto oculto.";
+      ? "PDF escaneado (imagem, sem texto): canto visível, mas digite a letra no editor."
+      : "Sem PDF na fonte: canto visível, mas digite a letra no editor.";
 
 /** Hoje no fuso de Brasília (AAAA-MM-DD). */
 const today = (now: Date) => new Intl.DateTimeFormat("en-CA", { timeZone: "America/Sao_Paulo" }).format(now);
@@ -52,6 +56,8 @@ const psalmNumberOf = (title: string) => Number(title.match(/salmo\s*0*(\d+)/i)?
  * 4. na dúvida (mais de um parecido, outro número de salmo, celebração desconhecida), vai para a revisão.
  */
 class PsalmImporter {
+  /** Algum canto foi criado ou ganhou flags: o site precisa ser publicado de novo. */
+  protected changed = false;
   constructor(protected readonly deps: Deps) {}
 
   protected async flagIds() {
@@ -81,6 +87,7 @@ class PsalmImporter {
     const current = song.flags.map((f) => f.id);
     const missing = wanted.filter((id) => !current.includes(id));
     if (!missing.length) return;
+    this.changed = true;
     await this.deps.songs.update(
       song.id,
       { number: song.number, slug: song.slug, title: song.title, composer: song.composer, key: song.key, lyrics: song.lyrics, media: song.media, flagIds: [...current, ...missing], active: song.active },
@@ -89,7 +96,7 @@ class PsalmImporter {
   }
 
   /**
-   * Cria o canto (oculto, aguardando aprovação) com a letra do PDF e a partitura copiada. O áudio
+   * Cria o canto (já visível: a equipe não revisa cada salmo da diocese) com a letra do PDF e a partitura copiada. O áudio
    * aponta direto para o MP3 da diocese (26/11/2026): não ocupa o Blob, que tem 1 GB no plano grátis.
    */
   protected async createSong(item: ExternalPsalm, info: ListingInfo, pdf: Buffer | null): Promise<Song> {
@@ -97,7 +104,7 @@ class PsalmImporter {
     const sheet = pdf ? sheetToLyrics(await this.deps.pdf.lines(pdf), info.kind) : null;
     const title = songTitleFor(info);
     const flagIds = [ids.moment(info.kind), info.season && ids.id("tempo", info.season), ids.id("ano", info.year)].filter((x): x is number => Boolean(x));
-    const base = { number: null, title, composer: sheet?.composer ?? null, key: sheet?.key ?? null, lyrics: sheet?.lyrics ?? "", flagIds, active: false };
+    const base = { number: null, title, composer: sheet?.composer ?? null, key: sheet?.key ?? null, lyrics: sheet?.lyrics ?? "", flagIds, active: true };
     const data = {
       ...base,
       media: { audio: null, audiomack: null, cifraPdf: null, partituraPdf: null },
@@ -115,11 +122,26 @@ class PsalmImporter {
       song = (await this.deps.songs.setMedia(song.id, "partituraPdf", url, null))!;
     }
     if (item.audioUrl) song = (await this.deps.songs.setMedia(song.id, "audio", item.audioUrl, null))!;
+    this.changed = true;
     return song;
   }
 
   protected base(item: ExternalPsalm, info: ListingInfo, hash: string | null): Omit<ImportItemData, "status" | "songId" | "candidateSongIds" | "message"> {
     return { source: this.deps.psalmSource.id, externalId: item.externalId, title: item.title, kind: info.kind, celebrationDate: item.date, pdfUrl: item.pdfUrl, audioUrl: item.audioUrl, pdfHash: hash };
+  }
+
+  /**
+   * O seletor da missa lê o índice estático do site: sem publicar, o salmo novo não aparece para escolher.
+   * Falha ao publicar não desfaz a importação (o admin ainda tem o "Publicar no site").
+   */
+  protected async publishIfChanged() {
+    if (!this.changed || !this.deps.site.enabled) return;
+    try {
+      await this.deps.site.publish();
+      await this.deps.siteState.markPublished("Rotina dos salmos da diocese");
+    } catch {
+      // segue: o botão "Publicar no site" fica em destaque
+    }
   }
 
   /** Decide e grava o que fazer com um item novo. */
@@ -159,6 +181,7 @@ class PsalmImporter {
 /** Rotina (cron de segunda a quinta, ou o botão "Buscar agora"): itens de hoje até `days` dias adiante. */
 export class ImportPsalmsAction extends PsalmImporter {
   async execute({ trigger, days = 10 }: { trigger: ImportRun["trigger"]; days?: number }) {
+    this.changed = false; // a action é a mesma instância em todas as execuções
     const runId = await this.deps.imports.startRun(this.deps.psalmSource.id, trigger);
     const summary: Record<ImportOutcome, number> = { created: 0, linked: 0, review: 0, failed: 0, skipped: 0 };
     const results: { title: string; date: string; outcome: ImportOutcome; songId: number | null; message: string | null }[] = [];
@@ -187,6 +210,7 @@ export class ImportPsalmsAction extends PsalmImporter {
         }
       }
       await this.deps.imports.finishRun(runId, summary, null);
+      await this.publishIfChanged();
     } catch (err) {
       await this.deps.imports.finishRun(runId, summary, (err as Error).message.slice(0, 500));
       throw new AppError("IMPORT_FAILED", `Não foi possível ler a fonte de salmos: ${(err as Error).message}`);
@@ -206,6 +230,7 @@ export class ListImportsAction {
 /** Revisão do admin: "é este canto" (link), "é um canto novo" (create) ou "ignorar". */
 export class ResolveImportAction extends PsalmImporter {
   async execute(id: number, decision: { action: "link"; songId: number } | { action: "create" } | { action: "ignore" }) {
+    this.changed = false;
     const item = await this.deps.imports.getItem(id);
     if (!item) throw new AppError("NOT_FOUND", "Item de importação não encontrado.");
     if (item.status === "created" || item.status === "linked")
@@ -220,10 +245,14 @@ export class ResolveImportAction extends PsalmImporter {
       const song = await this.deps.songs.findById(decision.songId);
       if (!song) throw new AppError("NOT_FOUND", "Canto não encontrado.");
       await this.addCelebrationFlags(song, info);
-      return save("linked", song.id, `Ligado na revisão a "${song.title}".`);
+      const saved = await save("linked", song.id, `Ligado na revisão a "${song.title}".`);
+      await this.publishIfChanged();
+      return saved;
     }
     const pdf = item.pdfUrl ? await this.deps.psalmSource.download(item.pdfUrl) : null;
     const song = await this.createSong(external, info, pdf);
-    return save("created", song.id, `Criado na revisão. ${createdMessage(song, pdf)}`);
+    const saved = await save("created", song.id, `Criado na revisão. ${createdMessage(song, pdf)}`);
+    await this.publishIfChanged();
+    return saved;
   }
 }

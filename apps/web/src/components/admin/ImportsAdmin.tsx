@@ -78,7 +78,7 @@ export function ImportsAdmin() {
             <a href="https://www.diocesemontenegro.org.br/salmos-e-aclamacoes" target="_blank" rel="noopener" className="text-primary underline-offset-2 hover:underline">
               site da Diocese de Montenegro
             </a>
-            . O que é novo entra <strong>oculto</strong>: confira a letra no editor e marque “Visível no repertório”.
+            . O que é novo já entra <strong>visível</strong> e o site é publicado sozinho; se quiser, confira a letra em “Abrir canto”.
           </>
         }
       >
@@ -190,7 +190,7 @@ export function ImportsAdmin() {
                   </>
                 )}
                 <div className="mt-3 flex flex-wrap gap-2">
-                  <Button disabled={busy !== null} onClick={() => attempt(`c${i.id}`, async () => (await api.admin.resolveImport(i.id, { action: "create" }), "Canto novo criado (oculto)."))}>
+                  <Button disabled={busy !== null} onClick={() => attempt(`c${i.id}`, async () => (await api.admin.resolveImport(i.id, { action: "create" }), "Canto novo criado e site publicado."))}>
                     {busy === `c${i.id}` && <Loader2 size={18} className="animate-spin" />} É um canto novo
                   </Button>
                   <Button variant="ghost" disabled={busy !== null} onClick={() => attempt(`i${i.id}`, async () => (await api.admin.resolveImport(i.id, { action: "ignore" }), "Item ignorado."))}>

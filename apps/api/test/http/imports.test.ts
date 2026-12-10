@@ -66,13 +66,13 @@ const song = (title: string, flags: string[]) =>
   );
 
 describe("Importação de salmos: canto novo", () => {
-  it("cria oculto, com letra do PDF, partitura e áudio copiados, flags, tom, fonte; e não repete", async () => {
+  it("cria já visível, com letra do PDF, partitura e áudio copiados, flags, tom, fonte; e não repete", async () => {
     adapters.psalmSource.list = [item(359, "1º Domingo do Advento, Ano B | Salmo 79", "2026-11-29")];
     const r = await run();
     expect(r.summary).toMatchObject({ created: 1, linked: 0, review: 0, failed: 0, skipped: 0 });
 
     const s = adapters.songs.rows[0];
-    expect(s).toMatchObject({ title: "1º Domingo do Advento, Ano B - Salmo 79", active: false, key: "A", source: { name: "Diocese de Montenegro" } });
+    expect(s).toMatchObject({ title: "1º Domingo do Advento, Ano B - Salmo 79", active: true, key: "A", source: { name: "Diocese de Montenegro" } });
     expect(s.flags.map((f) => `${f.group}:${f.slug}`).sort()).toEqual(["ano:B", "momento:salmo", "tempo:advento"]);
     expect(s.lyrics).toBe(
       "**Iluminai a vossa face sobre nós, convertei-nos, para que sejamos salvos!**\n\n" +
@@ -84,18 +84,23 @@ describe("Importação de salmos: canto novo", () => {
     expect(s.media.audio).toMatch(/^https:\/\/storage\.unitas\.app\.br\/.+\.mp3$/);
     expect(adapters.psalmSource.downloads.some((u) => u.endsWith(".mp3"))).toBe(false);
 
-    // 1ª camada: rodar de novo (outro dia da semana) não cria nada nem baixa de novo.
+    // Criou canto: a rotina publica o site sozinha (o seletor da missa lê o índice estático).
+    expect(adapters.site.calls).toBe(1);
+    expect((await adapters.siteState.get()).publishedByName).toBe("Rotina dos salmos da diocese");
+
+    // 1ª camada: rodar de novo (outro dia da semana) não cria nada nem baixa de novo (nem publica).
     const downloads = adapters.psalmSource.downloads.length;
     expect((await run()).summary).toMatchObject({ created: 0, skipped: 1 });
     expect(adapters.songs.rows).toHaveLength(1);
     expect(adapters.psalmSource.downloads).toHaveLength(downloads);
+    expect(adapters.site.calls).toBe(1);
   });
 
-  it("PDF escaneado (sem texto): cria sem letra e avisa para digitar antes de aprovar", async () => {
+  it("PDF escaneado (sem texto): cria sem letra e avisa para digitar a letra", async () => {
     adapters.psalmSource.list = [item(1354, "Nosso Senhor Jesus Cristo, Rei do Universo | Salmo 22", "2026-11-26", "")];
     const r = await run();
     expect(r.items[0]).toMatchObject({ outcome: "created", message: expect.stringContaining("PDF escaneado") });
-    expect(adapters.songs.rows[0]).toMatchObject({ lyrics: "", active: false });
+    expect(adapters.songs.rows[0]).toMatchObject({ lyrics: "", active: true });
   });
 
   it("só pega a janela da semana (hoje até N dias)", async () => {
@@ -209,7 +214,7 @@ describe("Revisão no admin", () => {
     expect((await req("PATCH", `/admin/imports/${id}`, { action: "ignore" })).statusCode).toBe(409);
   });
 
-  it("'é um canto novo' cria (oculto); 'ignorar' marca e a rotina não volta a ele", async () => {
+  it("'é um canto novo' cria (visível); 'ignorar' marca e a rotina não volta a ele", async () => {
     const id = await review();
     expect((await req("PATCH", `/admin/imports/${id}`, { action: "create" })).json().item.status).toBe("created");
     expect(adapters.songs.rows.map((s) => s.title)).toContain("1º Domingo do Advento, Ano B - Salmo 79");
