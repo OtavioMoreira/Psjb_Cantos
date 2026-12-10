@@ -2,7 +2,8 @@
 // Estratégias:
 //   páginas (navegação)      → rede primeiro; sem rede, a última cópia (o site nunca fica preso numa versão velha);
 //   /_next/static/*          → cache primeiro (os nomes têm hash, nunca mudam);
-//   /dados/cantos.json       → cópia na hora e atualização em segundo plano;
+//   /dados/cantos.json       → rede primeiro (canto recém-publicado aparece logo); com a rede lenta
+//                              (mais de 3 s) ou sem rede, a última cópia;
 //   /api/*, áudios e PDFs    → nunca guardados (dados pessoais e arquivos grandes).
 // Ao abrir uma missa, a página manda {type: "cache-urls"} com o que ela usou, para tudo ficar guardado.
 
@@ -36,7 +37,7 @@ self.addEventListener("fetch", (event) => {
 
   if (req.mode === "navigate") return event.respondWith(networkFirst(req));
   if (isAsset(url)) return event.respondWith(cacheFirst(req, ASSETS));
-  if (isIndex(url)) return event.respondWith(staleWhileRevalidate(req, DATA));
+  if (isIndex(url)) return event.respondWith(networkFirstWithTimeout(req, DATA, 3000));
 });
 
 async function networkFirst(req) {
@@ -62,16 +63,19 @@ async function cacheFirst(req, name) {
   return res;
 }
 
-async function staleWhileRevalidate(req, name) {
+// A cópia antiga escondia o canto que o admin acabou de publicar; a espera máxima mantém a missa
+// abrindo rápido com internet ruim (a resposta da rede ainda atualiza a cópia quando chegar).
+async function networkFirstWithTimeout(req, name, ms) {
   const cache = await caches.open(name);
-  const hit = await cache.match(req);
   const fresh = fetch(req)
     .then(async (res) => {
       if (res.ok) await cache.put(req, res.clone());
       return res;
     })
     .catch(() => undefined);
-  return hit ?? (await fresh) ?? Response.error();
+  const res = await Promise.race([fresh, new Promise((r) => setTimeout(() => r("lento"), ms))]);
+  if (res && res !== "lento" && res.ok) return res;
+  return (await cache.match(req)) ?? (res === "lento" ? await fresh : res) ?? Response.error();
 }
 
 /** Página sem a query string (?id=) e sem a barra final: uma cópia por rota. */
