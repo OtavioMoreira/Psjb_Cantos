@@ -5,7 +5,7 @@ Os vídeos do botão "Como usar" (um por seção do menu) são gerados por estes
 - **`docs/tutoriais/roteiros.md`**: o que a voz fala em cada vídeo (é o arquivo a editar).
 - **`cenas.cjs`**: o que acontece na tela em cada fala, na mesma ordem (cliques, digitação, rolagem).
 - **`gravar.cjs`**: grava o site com o Playwright, gera a voz e monta o MP4 com o ffmpeg.
-- **`tts.py`**: voz feminina "Dora" (Kokoro, pt-BR), local e grátis, com cache.
+- **`tts.py`**: voz feminina do Google (Text-to-Speech, Chirp 3 HD, padrão `pt-BR-Chirp3-HD-Aoede`; outra com `TUTORIAL_VOICE`) quando a chave está em `~/.local/share/psjb-tutoriais/google-tts.key`; sem a chave, a voz local "Dora" (Kokoro). Com cache.
 - **`musica.py`**: piano suave de fundo, gerado aqui mesmo (sem direitos autorais de terceiros).
 
 Saída: `apps/web/public/tutoriais/<id>.mp4` e `<id>.jpg` (capa). Para o botão aparecer, o id entra em `READY`
