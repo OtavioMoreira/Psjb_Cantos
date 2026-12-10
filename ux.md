@@ -538,7 +538,7 @@ Só aparecem pessoas com conta ativa.
 **Mobile**: lista de momentos em tela cheia. Tocar em "+ Escolher canto" abre o **SlotPicker** como bottom sheet a 90% da altura.
 
 Comportamento:
-- Os 10 momentos padrão já vêm listados. Vazios aparecem com borda tracejada `border` e o texto "+ Escolher canto".
+- Os 12 momentos padrão (com Santo e Cordeiro, 10/12/2026) já vêm listados. Vazios aparecem com borda tracejada `border` e o texto "+ Escolher canto".
 - **Canto escolhido:** card com o número e o autor na 1ª linha, **o título inteiro na 2ª linha** (serif 20px, quebra linha se precisar, nunca é cortado) e o **tom numa linha própria** abaixo, separada por um filete.
 - No cabeçalho, Data e Horário ficam lado a lado também no celular.
 - **Tom do canto na missa:** abaixo do título, "TOM [−] Ré (D) (+2) [+] ↺ Original (C)". O 👁 abre a cifra já transposta, com o mesmo controle no topo da janela; mudar lá também salva na missa.

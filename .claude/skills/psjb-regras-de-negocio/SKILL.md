@@ -120,7 +120,7 @@ Os eixos:
 - **Home:** mostra o "Tempo atual · Ano X", recalculado a cada build (o deploy roda diariamente).
 
 ## 7. Monte sua Missa
-- **Momentos padrão, nesta ordem:** Velas, Entrada, Ato Penitencial, Glória, Salmo, Aclamação, Preces da Comunidade, Ofertório, Comunhão, Saída.
+- **Momentos padrão, nesta ordem:** Velas, Entrada, Ato Penitencial, Glória, Salmo, Aclamação, Preces da Comunidade, Ofertório, **Santo, Cordeiro** (10/12/2026), Comunhão, Saída. Missas criadas antes continuam com os momentos que tinham (o Santo e o Cordeiro entram como canto adicional).
 - **Cantos adicionais:** momentos extras com nome livre (ex.: "Ação de graças", "Coroação de Nossa Senhora").
 - **Mais de um canto por momento:** permitido (ex.: 2 de Comunhão).
 - **Cabeçalho da missa:**

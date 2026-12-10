@@ -215,7 +215,7 @@ Estado do cliente em `localStorage`:
 - ✅ **Trocar o e-mail** (com a API): pede a senha, manda o link para o endereço novo e só troca depois da confirmação; o antigo recebe um aviso.
 
 ### E5. Monte sua Missa ✅ (salva no aparelho)
-- ✅ Os 10 momentos padrão, na ordem: Velas, Entrada, Ato Penitencial, Glória, Salmo, Aclamação, Preces da Comunidade, Ofertório, Comunhão e Saída.
+- ✅ Os 12 momentos padrão, na ordem: Velas, Entrada, Ato Penitencial, Glória, Salmo, Aclamação, Preces da Comunidade, Ofertório, Santo, Cordeiro (10/12/2026), Comunhão e Saída.
   - Aceita momentos adicionais com nome livre e vários cantos por momento.
 - ✅ Nome, data e horário; **tempo e ano sugeridos pela data** e editáveis.
 - ✅ **Seletor de canto:**
