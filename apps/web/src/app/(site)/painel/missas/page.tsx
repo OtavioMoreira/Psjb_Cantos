@@ -9,6 +9,7 @@ import { ButtonLink } from "@/components/ui/Button";
 import { Cross } from "@/components/ui/Ornament";
 import { MassCard } from "@/components/mass/MassCard";
 import { WeekSuggestions } from "@/components/mass/WeekSuggestions";
+import { TutorialButton } from "@/components/ui/TutorialButton";
 
 type View = "proximas" | "passadas" | "todas";
 
@@ -26,9 +27,12 @@ export default function MissasPage() {
     <div>
       <div className="flex flex-wrap items-center justify-between gap-4">
         <h1 className="font-serif text-[32px] font-semibold text-primary sm:text-[40px]">Minhas Missas</h1>
-        <ButtonLink href="/painel/missas/nova">
-          <Plus size={18} /> Nova missa
-        </ButtonLink>
+        <div className="flex flex-wrap gap-2">
+          <TutorialButton id="missas" />
+          <ButtonLink href="/painel/missas/nova">
+            <Plus size={18} /> Nova missa
+          </ButtonLink>
+        </div>
       </div>
       <div className="mt-6">
         <WeekSuggestions />

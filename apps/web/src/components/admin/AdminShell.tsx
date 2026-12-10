@@ -2,6 +2,8 @@
 
 import { ServerOff, ShieldAlert, ShieldCheck } from "lucide-react";
 import { API_ENABLED } from "@/lib/api";
+import type { TutorialId } from "@/lib/tutorials";
+import { TutorialButton } from "@/components/ui/TutorialButton";
 import { useIsAdmin } from "@/lib/store";
 import { ButtonLink } from "@/components/ui/Button";
 
@@ -37,7 +39,7 @@ function Blocked({ icon, title, children }: { icon: React.ReactNode; title: stri
 }
 
 /** Cabeçalho das telas de admin: "Administração" + título + ações à direita. */
-export function AdminTitle({ title, children, description }: { title: string; children?: React.ReactNode; description?: React.ReactNode }) {
+export function AdminTitle({ title, children, description, tutorial }: { title: string; children?: React.ReactNode; description?: React.ReactNode; tutorial?: TutorialId }) {
   return (
     <div className="flex flex-wrap items-end justify-between gap-4">
       <div className="min-w-0">
@@ -47,7 +49,12 @@ export function AdminTitle({ title, children, description }: { title: string; ch
         <h1 className="font-serif text-[32px] font-semibold text-primary sm:text-[40px]">{title}</h1>
         {description && <p className="mt-1 max-w-2xl text-sm text-ink-muted">{description}</p>}
       </div>
-      {children && <div className="flex flex-wrap gap-2">{children}</div>}
+      {(children || tutorial) && (
+        <div className="flex flex-wrap gap-2">
+          {tutorial && <TutorialButton id={tutorial} />}
+          {children}
+        </div>
+      )}
     </div>
   );
 }

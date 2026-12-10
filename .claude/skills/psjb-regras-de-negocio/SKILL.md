@@ -400,6 +400,11 @@ Os eixos:
 - **Cifra na tela e no PDF:** as duas usam a mesma estrutura (`lib/sheet.ts`), então uma mudança na regra de quebra ou do refrão vale para as duas.
 - **Bibliotecas pesadas** (jsPDF) são carregadas sob demanda.
 
+## 14.1 Vídeos "Como usar" (10/12/2026)
+- Cada seção do menu tem, no topo, o botão **"Como usar"**, que abre o vídeo daquela seção numa janela (o vídeo só baixa ao clicar). Seções: Cantos, Visão geral, Minhas Missas, Monte sua Missa, Meu perfil, Administração, Usuários, Cantos (admin), Flags, Salmos da diocese, Movimentos e Auditoria. Ids e caminhos em `lib/tutorials.ts`; seção sem vídeo pronto (fora de `READY`) não mostra o botão.
+- Narração em **voz feminina suave** (Kokoro, voz "Dora", pt-BR) e **piano baixinho** que abaixa sob a voz. Os roteiros (fala e o que aparece na tela) ficam em `docs/tutoriais/roteiros.md`; mudou uma tela? Edite o roteiro e grave de novo com `tools/tutoriais/` (README lá).
+- **Sempre gravar com dados fictícios** (banco `psjb_tutorial`), nunca em produção: o Admin mostra nomes e e-mails reais da equipe.
+
 ## 15.1 Buscadores (SEO, 24/11/2026)
 - `sitemap.xml` (home, `/cantos`, `/sobre` e todos os cantos ativos) e `robots.txt` são gerados no build, como as páginas: canto novo entra no "Publicar no site". O robots tira dos buscadores a área logada, o Modo Missa, as páginas de links de e-mail, `/dados/` e `/api/`.
 - Cada canto tem `canonical` e **dados estruturados** (`MusicComposition` do schema.org: título, autor, tom, áudio), **sem a letra**.

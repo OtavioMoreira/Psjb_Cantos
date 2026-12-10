@@ -58,7 +58,7 @@ export function AuditAdmin() {
 
   return (
     <div className="max-w-[860px]">
-      <AdminTitle title="Auditoria" description="Tudo o que foi feito na administração: quem fez, o quê e quando. Os registros ficam guardados por 2 anos." />
+      <AdminTitle tutorial="admin-auditoria" title="Auditoria" description="Tudo o que foi feito na administração: quem fez, o quê e quando. Os registros ficam guardados por 2 anos." />
 
       <div role="group" aria-label="Filtrar por tipo" className="mt-6 flex flex-wrap gap-2">
         {FILTERS.map(([id, label]) => (

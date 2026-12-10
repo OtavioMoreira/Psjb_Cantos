@@ -73,7 +73,7 @@ function AdminHome() {
 
   return (
     <div>
-      <AdminTitle title="Administração" description="Escolha o que você quer gerenciar." />
+      <AdminTitle tutorial="admin" title="Administração" description="Escolha o que você quer gerenciar." />
       <ul className="mt-6 grid grid-cols-1 gap-4 sm:grid-cols-2">
         {cards.map(({ href, title, Icon, text, stat, badge }) => (
           <li key={href}>

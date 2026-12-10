@@ -18,6 +18,7 @@ import { ShareMassButton, SharedAvatars } from "./ShareMass";
 import { ChordSheet } from "@/components/song/ChordSheet";
 import { toast } from "@/components/ui/Toast";
 import { massEditUrl, massModeUrl } from "@/lib/routes";
+import { TutorialButton } from "@/components/ui/TutorialButton";
 
 type SaveState = "idle" | "saving" | "saved";
 
@@ -118,7 +119,10 @@ export function MassEditor({ initial, isNew = false }: { initial: Mass; isNew?: 
   return (
     <div>
       <div className="flex flex-wrap items-center justify-between gap-3">
-        <h1 className="font-serif text-[32px] font-semibold text-primary sm:text-[40px]">{isNew ? "Monte sua Missa" : "Editar missa"}</h1>
+        <div className="flex flex-wrap items-center gap-3">
+          <h1 className="font-serif text-[32px] font-semibold text-primary sm:text-[40px]">{isNew ? "Monte sua Missa" : "Editar missa"}</h1>
+          <TutorialButton id="nova-missa" />
+        </div>
         <p className="flex items-center gap-1.5 text-sm" aria-live="polite">
           {save === "saving" && (
             <span className="flex items-center gap-1.5 text-ink-muted">

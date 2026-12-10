@@ -32,6 +32,7 @@ import { MovementPicker } from "@/components/user/MovementPicker";
 import { useMovements, type Movement } from "@/lib/movements";
 import { Modal } from "@/components/ui/Modal";
 import { toast } from "@/components/ui/Toast";
+import { TutorialButton } from "@/components/ui/TutorialButton";
 
 export const ROLE_LABEL: Record<UserRole, string> = { admin: "Administrador", musico: "Músico" };
 
@@ -168,9 +169,12 @@ export function UsersAdmin() {
           </p>
           <h1 className="font-serif text-[32px] font-semibold text-primary sm:text-[40px]">Usuários</h1>
         </div>
-        <Button onClick={() => setDialog({ kind: "invite" })}>
-          <UserPlus size={18} /> Convidar usuário
-        </Button>
+        <div className="flex flex-wrap gap-2">
+          <TutorialButton id="admin-usuarios" />
+          <Button onClick={() => setDialog({ kind: "invite" })}>
+            <UserPlus size={18} /> Convidar usuário
+          </Button>
+        </div>
       </div>
 
       <div className="mt-4 flex gap-3 rounded-[10px] border border-gold/40 bg-gold-soft p-3 text-sm">

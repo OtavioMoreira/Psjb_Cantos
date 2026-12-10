@@ -9,6 +9,7 @@ import { todayIso } from "@/lib/liturgy";
 import { Divider } from "@/components/ui/Ornament";
 import { ButtonLink } from "@/components/ui/Button";
 import { MassCard } from "@/components/mass/MassCard";
+import { TutorialButton } from "@/components/ui/TutorialButton";
 
 export default function PainelPage() {
   const user = useUser();
@@ -31,7 +32,10 @@ export default function PainelPage() {
 
   return (
     <div>
-      <h1 className="font-serif text-[32px] font-semibold text-primary sm:text-[40px]">A paz, {user.name.split(" ")[0]}!</h1>
+      <div className="flex flex-wrap items-center justify-between gap-3">
+        <h1 className="font-serif text-[32px] font-semibold text-primary sm:text-[40px]">A paz, {user.name.split(" ")[0]}!</h1>
+        <TutorialButton id="painel" />
+      </div>
       <Divider align="left" className="mb-8 mt-3 [&>span:first-child]:hidden" />
 
       <section>

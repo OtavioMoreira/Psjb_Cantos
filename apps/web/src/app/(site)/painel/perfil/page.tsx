@@ -12,6 +12,7 @@ import { Button } from "@/components/ui/Button";
 import { ThemeToggle } from "@/components/layout/ThemeToggle";
 import { toast } from "@/components/ui/Toast";
 import { passwordScore } from "@/components/auth/PasswordStrength";
+import { TutorialButton } from "@/components/ui/TutorialButton";
 
 function Card({ title, id, children }: { title: string; id?: string; children: React.ReactNode }) {
   return (
@@ -26,7 +27,10 @@ export default function PerfilPage() {
   const user = useUser();
   return (
     <div className="max-w-[640px]">
-      <h1 className="font-serif text-[32px] font-semibold text-primary sm:text-[40px]">Meu perfil</h1>
+      <div className="flex flex-wrap items-center justify-between gap-3">
+        <h1 className="font-serif text-[32px] font-semibold text-primary sm:text-[40px]">Meu perfil</h1>
+        <TutorialButton id="perfil" />
+      </div>
       {user.mustChangePassword ? (
         <p role="alert" className="mt-3 flex gap-2 rounded-[10px] border border-gold/40 bg-gold-soft p-3 text-sm">
           <KeyRound size={18} className="mt-0.5 shrink-0 text-gold-ink" />

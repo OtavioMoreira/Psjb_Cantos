@@ -721,6 +721,8 @@ Usuários                                        [👤+ Convidar usuário]
 | **MassPdfButton** | Botão secundário "⬇ Baixar PDF" (no celular, "PDF") + modal de opções (ver 4.10). |
 | **UsersAdmin** | Resumo, filtros, tabela ou cards, menu ⋯ e modais (ver 4.11). |
 
+| **TutorialButton** | Botão "Como usar" (ícone de play) no topo da seção; abre `Modal wide` com o vídeo (`preload="none"`, pôster) da seção. Some se o vídeo não está em `READY`. |
+
 ### 5.1 Botões
 - **Primário**: fundo `primary-solid`, texto `#FFFDF8`, altura de 44px (48px no mobile), raio md, Inter 600 15px.
 - **Secundário**: borda `primary` de 1px, texto `primary`, fundo transparente. Hover: `primary-soft`.

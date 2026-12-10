@@ -71,6 +71,7 @@ export function ImportsAdmin() {
   return (
     <div className="max-w-[880px]">
       <AdminTitle
+        tutorial="admin-salmos"
         title="Salmos da diocese"
         description={
           <>

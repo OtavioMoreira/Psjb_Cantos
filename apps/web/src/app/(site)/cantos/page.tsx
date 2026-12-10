@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import { Suspense } from "react";
 import { getSongSummaries } from "@/lib/data";
 import { SongBrowser } from "@/components/song/SongBrowser";
+import { TutorialButton } from "@/components/ui/TutorialButton";
 
 export const metadata: Metadata = {
   title: "Cantos",
@@ -12,7 +13,10 @@ export default async function CantosPage() {
   const songs = await getSongSummaries();
   return (
     <div className="mx-auto max-w-[1440px] px-4 py-8 sm:px-6 lg:px-10">
-      <h1 className="mb-4 font-serif text-[32px] font-semibold leading-tight text-primary sm:text-[40px]">Cantos</h1>
+      <div className="mb-4 flex flex-wrap items-center justify-between gap-3">
+        <h1 className="font-serif text-[32px] font-semibold leading-tight text-primary sm:text-[40px]">Cantos</h1>
+        <TutorialButton id="cantos" />
+      </div>
       <Suspense fallback={<ListSkeleton />}>
         <SongBrowser songs={songs} />
       </Suspense>

@@ -38,6 +38,7 @@ export function FlagsAdmin() {
   return (
     <div>
       <AdminTitle
+        tutorial="admin-flags"
         title="Flags"
         description="Etiquetas que organizam o repertório e alimentam os filtros do site. Um canto pode ter várias, inclusive do mesmo grupo (ex.: Ano A e Ano B)."
       >

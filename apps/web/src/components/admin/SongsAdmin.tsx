@@ -52,7 +52,7 @@ export function SongsAdmin() {
 
   return (
     <div>
-      <AdminTitle title="Cantos" description="As alterações aparecem no site depois de “Publicar no site” (o site é gerado de novo em alguns minutos).">
+      <AdminTitle tutorial="admin-cantos" title="Cantos" description="As alterações aparecem no site depois de “Publicar no site” (o site é gerado de novo em alguns minutos).">
         <PublishSiteButton />
         <ButtonLink href="/painel/admin/cantos/editar">
           <Plus size={18} /> Novo canto

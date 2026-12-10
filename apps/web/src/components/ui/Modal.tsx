@@ -8,11 +8,14 @@ export function Modal({
   onClose,
   children,
   footer,
+  wide = false,
 }: {
   title: string;
   onClose: () => void;
   children: React.ReactNode;
   footer?: React.ReactNode;
+  /** Mais largo (ex.: vídeo tutorial). */
+  wide?: boolean;
 }) {
   const ref = useRef<HTMLDivElement>(null);
   const close = useRef(onClose);
@@ -34,7 +37,7 @@ export function Modal({
   return (
     <div className="fixed inset-0 z-[55] flex items-end justify-center sm:items-center" role="dialog" aria-modal="true" aria-label={title}>
       <div className="absolute inset-0 bg-black/50" onClick={onClose} />
-      <div ref={ref} className="animate-fade-in relative flex max-h-[90vh] w-full max-w-lg flex-col rounded-t-[16px] bg-surface shadow-overlay sm:rounded-[16px]">
+      <div ref={ref} className={`animate-fade-in relative flex max-h-[90vh] w-full ${wide ? "max-w-4xl" : "max-w-lg"} flex-col rounded-t-[16px] bg-surface shadow-overlay sm:rounded-[16px]`}>
         <div className="flex items-center justify-between gap-3 border-b border-border px-5 py-4">
           <h2 className="font-serif text-2xl font-semibold">{title}</h2>
           <button aria-label="Fechar" onClick={onClose} className="grid h-10 w-10 place-items-center rounded-full hover:bg-surface-2">
