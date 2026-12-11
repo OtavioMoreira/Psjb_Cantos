@@ -1,7 +1,8 @@
 "use client";
 
 import { Fragment, useMemo } from "react";
-import { transposeChord, transposeLine } from "@/lib/chords";
+import { isChordToken, transposeChord, transposeLine } from "@/lib/chords";
+import { useChordPopover } from "./ChordDiagram";
 import { chordRow, toBlocks } from "@/lib/sheet";
 
 export function ChordSheet({
@@ -26,6 +27,9 @@ export function ChordSheet({
 }) {
   const blocks = useMemo(() => toBlocks(lyrics), [lyrics]);
   const t = (c: string) => transposeChord(c, transpose, preferFlats);
+  const { handlers, popover } = useChordPopover();
+  const diagrams = !plain;
+  const row = (text: string) => (diagrams ? <ChordRow text={text} /> : text);
 
   if (!lyrics.trim()) {
     return <p className="text-ink-muted">Letra ainda não cadastrada para este canto.</p>;
@@ -67,13 +71,15 @@ export function ChordSheet({
       className={`chord-flash font-mono ${className}`}
       style={{ fontSize, lineHeight: 1.35 }}
       aria-label="Letra com cifra"
+      {...(diagrams ? handlers : {})}
     >
+      {popover}
       {blocks.map((b, i) => {
         if (b.type === "blank") return <div key={i} className="h-[1em]" />;
         if (b.type === "chords")
           return (
             <div key={i} aria-hidden className={`chord whitespace-pre-wrap font-bold ${chordClassName}`}>
-              {transposeLine(b.text, transpose, preferFlats)}
+              {row(transposeLine(b.text, transpose, preferFlats))}
             </div>
           );
         if (b.type === "lyric")
@@ -89,7 +95,7 @@ export function ChordSheet({
               <span key={k} className="inline-flex flex-col whitespace-pre">
                 {hasChords && (
                   <span aria-hidden className={`chord min-h-[1.35em] font-bold ${chordClassName}`}>
-                    {chordRow(w.chords, t) || " "}
+                    {w.chords.length ? row(chordRow(w.chords, t)) : " "}
                   </span>
                 )}
                 <span className={b.chorus ? "font-bold" : undefined}>{k === 0 ? <Verse text={w.text} plain={plain} /> : w.text}</span>
@@ -99,6 +105,23 @@ export function ChordSheet({
         );
       })}
     </div>
+  );
+}
+
+/** Cada acorde vira um alvo: passar o mouse ou tocar mostra o desenho no violão. */
+function ChordRow({ text }: { text: string }) {
+  return (
+    <>
+      {text.split(/(\s+)/).map((part, i) =>
+        part && !/^\s+$/.test(part) && isChordToken(part) ? (
+          <span key={i} data-chord={part.replace(/[,;.]$/, "")} className="cursor-pointer rounded-sm hover:bg-primary-soft">
+            {part}
+          </span>
+        ) : (
+          part
+        ),
+      )}
+    </>
   );
 }
 
