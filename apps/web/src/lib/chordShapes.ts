@@ -29,7 +29,15 @@ function pc(name: string) {
 
 /** Lê o nome do acorde: "C", "Am7", "G7+", "F7M/C", "D4", "E7(9)", "D#°", "Bm7(b5)"... Devolve null se não entender. */
 export function parseChord(name: string): ChordSpec | null {
-  const s = name.trim().replace(/[,;.]$/, "").replace(/^\((.*)\)$/, "$1");
+  const s = name
+    .trim()
+    .replace(/[,;.]$/, "")
+    .replace(/^\((.*)\)$/, "$1")
+    // Parêntese aberto num acorde e fechado em outro: "(F G)" vira "(F" e "G)".
+    .replace(/^\((?!.*\))/, "")
+    .replace(/^([^(]*)\)$/, "$1")
+    // Acorde alternativo entre parênteses ("E(A)", "D7(B7)"): desenha o principal.
+    .replace(/\([A-G][^)]*\)/g, "");
   const m = s.match(/^([A-G][#b]?)(.*?)(?:\/([A-G][#b]?))?$/);
   if (!m) return null;
   const root = pc(m[1])!;

@@ -1,9 +1,10 @@
 "use client";
 
 import { createPortal } from "react-dom";
-import { useEffect, useLayoutEffect, useRef, useState } from "react";
+import { useCallback, useEffect, useLayoutEffect, useRef, useState } from "react";
 import { ChevronLeft, ChevronRight } from "lucide-react";
 import { chordVoicings, type Voicing } from "@/lib/chordShapes";
+import { isVisibleIn, placePopover } from "@/lib/popoverPosition";
 
 const STRINGS = 6;
 const ROWS = 5;
@@ -86,7 +87,7 @@ export function ChordDiagram({ voicing, name }: { voicing: Voicing; name: string
   );
 }
 
-type Anchor = { name: string; rect: DOMRect; pinned: boolean };
+type Anchor = { name: string; el: HTMLElement; pinned: boolean };
 
 /**
  * Mostra o desenho do acorde ao passar o mouse (ou tocar) num acorde da cifra.
@@ -96,16 +97,20 @@ export function useChordPopover() {
   const [anchor, setAnchor] = useState<Anchor | null>(null);
   const closeTimer = useRef<number | undefined>(undefined);
   const openTimer = useRef<number | undefined>(undefined);
+  // Acorde sob o dedo no pointerdown. No Modo Missa o toque mostra os controles e a letra desce;
+  // o click então cairia em outro lugar, então vale o que estava sob o dedo ao encostar.
+  const pressed = useRef<HTMLElement | null | undefined>(undefined);
 
-  const cancel = () => {
+  const cancel = useCallback(() => {
     window.clearTimeout(closeTimer.current);
     window.clearTimeout(openTimer.current);
-  };
-  const scheduleClose = () => {
+  }, []);
+  const scheduleClose = useCallback(() => {
     window.clearTimeout(openTimer.current);
     window.clearTimeout(closeTimer.current);
     closeTimer.current = window.setTimeout(() => setAnchor((a) => (a?.pinned ? a : null)), 180);
-  };
+  }, []);
+  const close = useCallback(() => setAnchor(null), []);
 
   const chordAt = (target: EventTarget | null) => (target instanceof Element ? (target.closest("[data-chord]") as HTMLElement | null) : null);
 
@@ -115,7 +120,7 @@ export function useChordPopover() {
       const el = chordAt(e.target);
       if (!el) return;
       cancel();
-      const show = () => setAnchor((a) => (a?.pinned ? a : { name: el.dataset.chord!, rect: el.getBoundingClientRect(), pinned: false }));
+      const show = () => setAnchor((a) => (a?.pinned ? a : { name: el.dataset.chord!, el, pinned: false }));
       // Passando de um acorde para outro, troca na hora; vindo do texto, espera um instante para não piscar.
       if (anchor) show();
       else openTimer.current = window.setTimeout(show, 120);
@@ -124,52 +129,83 @@ export function useChordPopover() {
       if (e.pointerType !== "mouse" || !chordAt(e.target)) return;
       scheduleClose();
     },
+    onPointerDown(e: React.PointerEvent) {
+      pressed.current = chordAt(e.target);
+    },
     onClick(e: React.MouseEvent) {
-      const el = chordAt(e.target);
+      const el = pressed.current !== undefined ? pressed.current : chordAt(e.target);
+      pressed.current = undefined;
       if (!el) return;
       cancel();
       const name = el.dataset.chord!;
-      setAnchor((a) => (a?.pinned && a.name === name ? null : { name, rect: el.getBoundingClientRect(), pinned: true }));
+      setAnchor((a) => (a?.pinned && a.name === name && a.el === el ? null : { name, el, pinned: true }));
     },
   };
 
-  const popover = anchor ? (
-    <ChordPopover key={anchor.name} anchor={anchor} onEnter={cancel} onLeave={scheduleClose} onClose={() => setAnchor(null)} />
-  ) : null;
+  const popover = anchor ? <ChordPopover key={anchor.name} anchor={anchor} onEnter={cancel} onLeave={scheduleClose} onClose={close} /> : null;
 
   return { handlers, popover };
 }
 
 const CARD_W = 220;
 
+/** Containers que recortam o acorde (rolagem interna de modal, do Modo Missa...). */
+function clippingAncestors(el: HTMLElement) {
+  const out: Element[] = [];
+  for (let p = el.parentElement; p && p !== document.body; p = p.parentElement) {
+    const { overflowX, overflowY } = getComputedStyle(p);
+    if (overflowX !== "visible" || overflowY !== "visible") out.push(p);
+  }
+  return out;
+}
+
 function ChordPopover({ anchor, onEnter, onLeave, onClose }: { anchor: Anchor; onEnter: () => void; onLeave: () => void; onClose: () => void }) {
   const voicings = chordVoicings(anchor.name);
   const [i, setI] = useState(0);
   const ref = useRef<HTMLDivElement>(null);
-  const [pos, setPos] = useState<{ left: number; top: number } | null>(null);
 
+  // Acompanha o acorde a cada quadro: rolagem (da página ou de um container), tela cheia, giro da tela
+  // e mudanças de layout (controles do Modo Missa) só reposicionam. Fecha se o acorde sair de vista.
   useLayoutEffect(() => {
-    const h = ref.current?.offsetHeight ?? 240;
-    const r = anchor.rect;
-    const left = Math.min(Math.max(8, r.left + r.width / 2 - CARD_W / 2), window.innerWidth - CARD_W - 8);
-    const above = r.top - h - 8;
-    setPos({ left, top: above >= 8 ? above : r.bottom + 8 });
-  }, [anchor]);
+    const card = ref.current;
+    if (!card) return;
+    const clips = clippingAncestors(anchor.el);
+    let last = "";
+    const place = () => {
+      if (!anchor.el.isConnected) return false;
+      const r = anchor.el.getBoundingClientRect();
+      const view = { top: 0, left: 0, bottom: window.innerHeight, right: window.innerWidth };
+      if (!isVisibleIn(r, [view, ...clips.map((c) => c.getBoundingClientRect())])) return false;
+      const size = { width: CARD_W, height: Math.max(card.offsetHeight, card.scrollHeight) };
+      const p = placePopover(r, size, { width: window.innerWidth, height: window.innerHeight });
+      const key = `${p.left},${p.top},${p.maxHeight}`;
+      if (key !== last) {
+        last = key;
+        card.style.left = `${p.left}px`;
+        card.style.top = `${p.top}px`;
+        card.style.maxHeight = p.maxHeight ? `${p.maxHeight}px` : "";
+      }
+      return true;
+    };
+    place();
+    let frame = 0;
+    const loop = () => {
+      if (!place()) return onClose();
+      frame = requestAnimationFrame(loop);
+    };
+    frame = requestAnimationFrame(loop);
+    return () => cancelAnimationFrame(frame);
+  }, [anchor, onClose]);
 
   useEffect(() => {
-    const close = () => onClose();
     const key = (e: KeyboardEvent) => e.key === "Escape" && onClose();
     const outside = (e: PointerEvent) => {
       if (ref.current?.contains(e.target as Node) || (e.target instanceof Element && e.target.closest("[data-chord]"))) return;
       onClose();
     };
-    window.addEventListener("scroll", close, { capture: true, passive: true });
-    window.addEventListener("resize", close);
     window.addEventListener("keydown", key);
     document.addEventListener("pointerdown", outside);
     return () => {
-      window.removeEventListener("scroll", close, { capture: true });
-      window.removeEventListener("resize", close);
       window.removeEventListener("keydown", key);
       document.removeEventListener("pointerdown", outside);
     };
@@ -183,8 +219,8 @@ function ChordPopover({ anchor, onEnter, onLeave, onClose }: { anchor: Anchor; o
       aria-label={`Acorde ${anchor.name}`}
       onPointerEnter={onEnter}
       onPointerLeave={(e) => e.pointerType === "mouse" && onLeave()}
-      style={{ left: pos?.left ?? -9999, top: pos?.top ?? -9999, width: CARD_W }}
-      className="fixed z-[80] flex flex-col items-center rounded-2xl border border-border bg-surface px-3 pb-2 pt-3 font-sans shadow-xl"
+      style={{ left: -9999, top: -9999, width: CARD_W, maxWidth: "calc(100vw - 16px)" }}
+      className="fixed z-[80] flex flex-col overflow-y-auto overscroll-contain items-center rounded-2xl border border-border bg-surface px-3 pb-2 pt-3 font-sans shadow-xl"
     >
       <p className="font-mono text-xl font-bold text-primary">{anchor.name}</p>
       {v ? (

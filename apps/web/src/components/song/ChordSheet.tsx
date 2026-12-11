@@ -107,13 +107,19 @@ export function ChordSheet({
   );
 }
 
-/** Cada acorde vira um alvo: passar o mouse ou tocar mostra o desenho no violão. */
+/**
+ * Cada acorde vira um alvo: passar o mouse ou tocar mostra o desenho no violão.
+ * O ::before alarga a área de toque além das letras (um "C" sozinho é estreito demais para o dedo).
+ */
 function ChordRow({ text }: { text: string }) {
   return (
     <>
       {text.split(/(\s+)/).map((part, i) =>
         part && !/^\s+$/.test(part) && isChordToken(part) ? (
-          <span key={i} data-chord={part.replace(/[,;.]$/, "")} className="cursor-pointer rounded-sm hover:bg-primary-soft">
+          <span
+            key={i}
+            data-chord={part.replace(/[,;.]$/, "")}
+            className="relative cursor-pointer rounded-sm before:absolute before:-inset-x-2 before:-inset-y-1.5 hover:bg-primary-soft">
             {part}
           </span>
         ) : (

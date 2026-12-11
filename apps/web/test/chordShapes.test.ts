@@ -51,4 +51,13 @@ describe("desenho de acordes no violão", () => {
     expect(list.length).toBeGreaterThan(2);
     expect(new Set(list.map((v) => v.frets.join())).size).toBe(list.length);
   });
+
+  it("entende parênteses partidos e acorde alternativo", () => {
+    // "(F G)" na cifra vira os tokens "(F" e "G)".
+    expect(shape("(F")).toBe(shape("F"));
+    expect(shape("G)")).toBe(shape("G"));
+    expect(shape("E(A)")).toBe(shape("E"));
+    expect(shape("D7(B7)")).toBe(shape("D7"));
+    expect(shape("E7(9)")).not.toBe(shape("E7"));
+  });
 });
