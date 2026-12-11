@@ -3,7 +3,7 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import Link from "next/link";
 import { useRouter, useSearchParams } from "next/navigation";
-import { ChevronLeft, ChevronRight, Expand, FileMusic, Guitar, Headphones, List, Minus, Moon, Plus, Shrink, Sun, SunDim, Type, X } from "lucide-react";
+import { ChevronLeft, ChevronRight, Expand, FileMusic, Guitar, Headphones, List, Minus, Moon, Plus, Shrink, SlidersHorizontal, Sun, SunDim, Type, X } from "lucide-react";
 import type { MassItem, MassSlot } from "@/lib/types";
 import { saveMass, setPrefs, useCanEditMass, usePrefs, useMasses } from "@/lib/store";
 import { useHydrated } from "@/lib/hooks";
@@ -72,6 +72,17 @@ export function MassMode() {
   // 1º acorde de cada partitura (null = PDF sem acordes em texto, ex.: escaneado: aí não dá para trocar o tom).
   const [scoreKeys, setScoreKeys] = useState<Record<string, string | null>>({});
   const scroller = useRef<HTMLDivElement>(null);
+  // Ajustes da letra (A−, A+, cifra, paleta): no celular ficam numa linha que abre pelo botão, para o título caber.
+  const [tools, setTools] = useState(false);
+  // Altura das barras de cima: elas ficam POR CIMA da letra (a letra usa a tela inteira e não pula quando
+  // os controles somem ou voltam); a letra só começa abaixo delas.
+  const [topPad, setTopPad] = useState(0);
+  const overlayRef = useCallback((el: HTMLDivElement | null) => {
+    if (!el) return;
+    const ro = new ResizeObserver(() => setTopPad(el.offsetHeight));
+    ro.observe(el);
+    return () => ro.disconnect();
+  }, []);
   const hideTimer = useRef<ReturnType<typeof setTimeout>>(undefined);
 
   // Guarda esta missa para abrir sem internet (página, scripts e índice de cantos; as missas já estão no aparelho).
@@ -270,6 +281,28 @@ export function MassMode() {
   const next = steps[index + 1];
   const btn = "grid h-14 w-14 place-items-center rounded-full transition active:scale-95";
 
+  const letterTools = (
+    <>
+      <button aria-label="Diminuir letra" onClick={() => setPrefs({ massFontSize: Math.max(18, fontSize - 2) })} className={`${btn} text-sm font-bold`}>
+        A−
+      </button>
+      <button aria-label="Aumentar letra" onClick={() => setPrefs({ massFontSize: Math.min(56, fontSize + 2) })} className={`${btn} text-lg font-bold`}>
+        A+
+      </button>
+      <button
+        aria-label={showChords ? "Mostrar só a letra" : "Mostrar cifra"}
+        title={showChords ? "Só letra" : "Cifra"}
+        onClick={() => setPrefs({ massShowChords: !showChords })}
+        className={btn}
+      >
+        {showChords ? <Type size={22} /> : <Guitar size={22} />}
+      </button>
+      <button aria-label={`Paleta: ${pal.label}. Trocar`} onClick={cyclePalette} className={btn}>
+        <pal.Icon size={22} />
+      </button>
+    </>
+  );
+
   const roteiro = (
     <nav aria-label="Roteiro da missa" className="flex h-full flex-col">
       <p className="px-4 pb-2 pt-4 text-xs font-semibold uppercase tracking-[0.12em]" style={{ color: pal.muted }}>
@@ -315,12 +348,11 @@ export function MassMode() {
           </aside>
         )}
 
-        <div className="flex min-w-0 flex-1 flex-col">
-          {/* Barra superior */}
-          <header
-            className={`flex items-center gap-2 border-b px-3 py-2 transition-opacity duration-300 sm:px-4 ${controls ? "opacity-100" : "pointer-events-none opacity-0"}`}
-            style={{ borderColor: pal.line }}
-          >
+        <div className="relative flex min-w-0 flex-1 flex-col">
+          <div ref={overlayRef} className="pointer-events-none absolute inset-x-0 top-0 z-10">
+            {/* Barras de cima: somem com os controles, e a letra continua no lugar */}
+            <div className={`transition duration-300 ${controls ? "pointer-events-auto opacity-100" : "-translate-y-2 opacity-0"}`} style={{ background: pal.bg }}>
+          <header className="flex items-center gap-2 border-b px-3 py-2 sm:px-4" style={{ borderColor: pal.line }}>
             <button aria-label="Abrir roteiro" onClick={() => (window.matchMedia("(min-width: 1024px)").matches ? setSidebar((v) => !v) : setDrawer(true))} className={btn}>
               <List size={24} />
             </button>
@@ -357,22 +389,15 @@ export function MassMode() {
                 <FileMusic size={22} />
               </button>
             )}
-            <button aria-label="Diminuir letra" onClick={() => setPrefs({ massFontSize: Math.max(18, fontSize - 2) })} className={`${btn} text-sm font-bold`}>
-              A−
-            </button>
-            <button aria-label="Aumentar letra" onClick={() => setPrefs({ massFontSize: Math.min(56, fontSize + 2) })} className={`${btn} text-lg font-bold`}>
-              A+
-            </button>
+            <span className="hidden sm:contents">{letterTools}</span>
             <button
-              aria-label={showChords ? "Mostrar só a letra" : "Mostrar cifra"}
-              title={showChords ? "Só letra" : "Cifra"}
-              onClick={() => setPrefs({ massShowChords: !showChords })}
-              className={btn}
+              aria-label="Ajustes da letra"
+              aria-expanded={tools}
+              onClick={() => setTools((v) => !v)}
+              className={`${btn} sm:hidden`}
+              style={tools ? { background: pal.soft, color: pal.chord } : undefined}
             >
-              {showChords ? <Type size={22} /> : <Guitar size={22} />}
-            </button>
-            <button aria-label={`Paleta: ${pal.label}. Trocar`} onClick={cyclePalette} className={btn}>
-              <pal.Icon size={22} />
+              <SlidersHorizontal size={22} />
             </button>
             <button aria-label={fullscreen ? "Sair da tela cheia" : "Tela cheia"} onClick={toggleFullscreen} className={`${btn} hidden sm:grid`}>
               {fullscreen ? <Shrink size={22} /> : <Expand size={22} />}
@@ -382,11 +407,16 @@ export function MassMode() {
             </button>
           </header>
 
-          {/* Tom no retrato/celular. Some como o cabeçalho (só fica transparente): com hidden, a letra
-              pulava ~45 px a cada toque que trazia os controles de volta. */}
+          {/* Celular: A−, A+, cifra e paleta numa linha própria, aberta pelo botão de ajustes. */}
+          {tools && (
+            <div className="flex items-center justify-around border-b sm:hidden" style={{ borderColor: pal.line }}>
+              {letterTools}
+            </div>
+          )}
+
+          {/* Tom no retrato/celular */}
           {tomKey && step && (
-            <div
-              className={`flex items-center justify-center gap-2 border-b py-1 transition-opacity duration-300 lg:hidden ${controls ? "opacity-100" : "pointer-events-none opacity-0"}`} style={{ borderColor: pal.line }}>
+            <div className="flex items-center justify-center gap-2 border-b py-1 lg:hidden" style={{ borderColor: pal.line }}>
               <button aria-label="Descer meio tom" onClick={() => setTranspose(-1)} className={btn}>
                 <Minus size={20} />
               </button>
@@ -397,11 +427,24 @@ export function MassMode() {
             </div>
           )}
 
-          {/* Áudio do canto atual: fica visível mesmo quando os controles somem */}
-          {audioOpen && !done && song?.media.audio && <MassAudio key={song.media.audio} src={song.media.audio} pal={pal} />}
+            </div>
 
-          {/* Letra */}
-          <div ref={scroller} className="flex-1 overflow-y-auto overscroll-contain" onTouchStart={onTouchStart} onTouchEnd={onTouchEnd}>
+            {/* Áudio do canto atual: fica visível mesmo quando os controles somem */}
+            {audioOpen && !done && song?.media.audio && (
+              <div className="pointer-events-auto">
+                <MassAudio key={song.media.audio} src={song.media.audio} pal={pal} />
+              </div>
+            )}
+          </div>
+
+          {/* Letra: começa abaixo das barras de cima e rola por baixo delas */}
+          <div
+            ref={scroller}
+            className="flex-1 overflow-y-auto overscroll-contain"
+            style={{ paddingTop: topPad }}
+            onTouchStart={onTouchStart}
+            onTouchEnd={onTouchEnd}
+          >
             {done ? (
               <div className="grid h-full place-items-center p-8 text-center">
                 <div>
@@ -464,8 +507,12 @@ export function MassMode() {
       </div>
 
       {/* Navegação inferior */}
+      {/* No celular a barra fica por cima da letra e some com os controles (a letra ganha a tela toda);
+          do tablet em diante continua no lugar, esmaecida. */}
       <footer
-        className={`flex h-[76px] shrink-0 items-center gap-2 border-t px-2 transition-opacity duration-300 sm:px-4 ${controls ? "opacity-100" : "opacity-40"}`}
+        className={`flex h-[76px] shrink-0 items-center gap-2 border-t px-2 transition-opacity duration-300 max-sm:absolute max-sm:inset-x-0 max-sm:bottom-0 max-sm:z-10 sm:px-4 ${
+          controls ? "opacity-100" : "max-sm:pointer-events-none max-sm:opacity-0 sm:opacity-40"
+        }`}
         style={{ borderColor: pal.line, background: pal.ui }}
       >
         <button

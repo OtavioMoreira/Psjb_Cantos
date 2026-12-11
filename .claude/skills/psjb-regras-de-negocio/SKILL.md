@@ -224,8 +224,9 @@ Os eixos:
 
 - **Letra e tom:** fonte de 18 a 56 px, lembrada por aparelho. O tom (−/+) **é salvo na missa** quando a pessoa pode editá-la (dono ou admin); para quem só recebeu, vale só na tela dela até sair.
 - **Tela sempre acesa (Wake Lock):** se o aparelho não suportar, mostra um aviso que fecha com um toque. Também há botão de tela cheia.
-- **Controles:** somem após 4 s sem toque e voltam com um toque.
-- **Tablet em retrato e celular:** o tom fica numa segunda linha, para o título não ser cortado. Quando os controles somem, ela só fica transparente (o espaço continua reservado, 11/12/2026): antes sumia de vez e a letra pulava ~45 px a cada toque.
+- **Controles:** somem após 4 s sem toque e voltam com um toque. **As barras de cima (cabeçalho e linha do tom) ficam por cima da letra (11/12/2026):** a letra começa abaixo delas, rola por baixo e usa a tela inteira; mostrar ou esconder os controles nunca a move. A barra de baixo, no celular (< 640 px), também fica por cima e some de vez; do tablet em diante continua no lugar, esmaecida (40%).
+- **Tablet em retrato e celular:** o tom fica numa segunda linha, para o título não ser cortado.
+- **Celular (< 640 px):** A−, A+, cifra/só letra e paleta ficam no botão **"Ajustes da letra"** (ícone de controles deslizantes), que abre uma linha com os quatro; assim o cabeçalho tem só roteiro, título, ajustes e sair, e o nome do canto aparece.
 - **Fim:** tela "Missa concluída. Deus seja louvado!", com Recomeçar e Voltar ao painel.
 - **Alvos de toque:** ≥ 56 px.
 - **Áudio do canto atual (24/11/2026):** quando o canto tem MP3, o botão de fone (🎧) abre uma barra com o player e as velocidades 0,75×, 1× e 1,25×, nas cores da paleta, logo abaixo do cabeçalho. Ela não some com os controles e continua aberta ao trocar de canto (trocar de canto para o áudio anterior). No celular o botão fica no rodapé, entre Anterior e Próximo; do tablet em diante, no cabeçalho.
