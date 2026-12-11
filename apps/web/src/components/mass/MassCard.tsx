@@ -2,11 +2,11 @@
 
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { Copy, LogOut, MoreHorizontal, Pencil, Sparkles, Tablet, Trash2, Users } from "lucide-react";
+import { Copy, Eye, LogOut, MoreHorizontal, Pencil, Sparkles, Tablet, Trash2, Users } from "lucide-react";
 import { useEffect, useRef, useState } from "react";
 import type { Mass } from "@/lib/types";
 import { SEASON_STYLE, formatDateShort } from "@/lib/liturgy";
-import { deleteMass, duplicateMass, leaveMass, massAccess, saveMass, setMassShares, usePeopleLookup, useSession } from "@/lib/store";
+import { deleteMass, duplicateMass, leaveMass, massAccess, saveMass, setMassShares, useCanEditMass, usePeopleLookup, useSession } from "@/lib/store";
 import { toast } from "@/components/ui/Toast";
 import { MassPdfButton } from "./MassPdfButton";
 import { ShareMassButton, SharedAvatars } from "./ShareMass";
@@ -26,6 +26,8 @@ export function MassCard({ mass }: { mass: Mass }) {
   const { userId } = useSession();
   const person = usePeopleLookup();
   const owner = massAccess(mass, userId) === "dono";
+  // Editar e compartilhar: dono ou administrador. Quem recebeu só vê.
+  const canEdit = useCanEditMass(mass);
   const shared = mass.sharedWith ?? [];
   const ownerName = person(mass.ownerId ?? "")?.name ?? "outra pessoa";
   const color = mass.season ? SEASON_STYLE[mass.season].color : "var(--border)";
@@ -137,10 +139,18 @@ export function MassCard({ mass }: { mass: Mass }) {
             <Tablet size={16} /> Modo Missa
           </Link>
           <Link href={massEditUrl(mass.id)} className="inline-flex items-center gap-2 rounded-[10px] border border-primary px-4 py-2 text-sm font-semibold text-primary hover:bg-primary-soft">
-            <Pencil size={16} /> Editar
+            {canEdit ? (
+              <>
+                <Pencil size={16} /> Editar
+              </>
+            ) : (
+              <>
+                <Eye size={16} /> Ver
+              </>
+            )}
           </Link>
           <MassPdfButton mass={mass} compact className="min-h-0 py-2" />
-          {owner && (
+          {canEdit && (
             <ShareMassButton mass={mass} compact className="min-h-0 py-2" onChange={(ids) => setMassShares(mass.id, ids)} />
           )}
         </div>

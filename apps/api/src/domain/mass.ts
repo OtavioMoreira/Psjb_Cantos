@@ -99,3 +99,18 @@ export function massAccess(mass: Pick<Mass, "owner" | "sharedWith">, userId: str
   if (mass.sharedWith.some((p) => p.id === userId)) return "shared";
   return null;
 }
+
+/** Quem está pedindo: o id e se é administrador (lido do banco, não do JWT, para valer na hora). */
+export interface MassViewer {
+  id: string;
+  name: string;
+  isAdmin: boolean;
+}
+
+/**
+ * Editar e compartilhar a missa: só o dono ou um administrador (que tem acesso a qualquer missa).
+ * Convidado só vê, abre no Modo Missa e baixa o PDF.
+ */
+export function canEditMass(mass: Pick<Mass, "owner">, viewer: Pick<MassViewer, "id" | "isAdmin">): boolean {
+  return mass.owner.id === viewer.id || viewer.isAdmin;
+}

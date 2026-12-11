@@ -5,7 +5,7 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { ArrowDown, ArrowUp, Check, CloudOff, Eye, GripVertical, Loader2, Minus, Plus, RotateCcw, Sparkles, Tablet, Trash2, Users, X } from "lucide-react";
 import type { Mass, MassSlot, Song } from "@/lib/types";
-import { massAccess, saveMass, setMassShares, uid, useIsAdmin, useMassMergeNotice, useMassSyncError, useMasses, usePeopleLookup, usePrefs, useSession } from "@/lib/store";
+import { canEditMass, massAccess, saveMass, setMassShares, uid, useIsAdmin, useMassMergeNotice, useMassSyncError, useMasses, usePeopleLookup, usePrefs, useSession } from "@/lib/store";
 import { useSongMap } from "@/lib/useSongIndex";
 import { SongMediaLinks } from "./SongMediaLinks";
 import { SEASON_STYLE, formatNumber, liturgicalSeason, liturgicalYear } from "@/lib/liturgy";
@@ -43,6 +43,8 @@ export function MassEditor({ initial, isNew = false }: { initial: Mass; isNew?: 
   const syncError = useMassSyncError();
   const owner = massAccess(mass, userId) === "dono";
   const isAdmin = useIsAdmin();
+  // Editar e compartilhar: dono ou administrador. Quem recebeu a missa só vê (a API também recusa).
+  const readOnly = !canEditMass(mass, userId, isAdmin);
   // Quem tem acesso vem do store (muda pelo modal ou pela sincronização), não da cópia do editor.
   const live = useMasses().find((m) => m.id === mass.id);
   const shared = (live ?? mass).sharedWith ?? [];
@@ -71,6 +73,7 @@ export function MassEditor({ initial, isNew = false }: { initial: Mass; isNew?: 
   }, [mass, router]);
 
   const update = (fn: (m: Mass) => Mass) => {
+    if (readOnly) return;
     touched.current = true;
     setMass(fn);
   };
@@ -120,7 +123,7 @@ export function MassEditor({ initial, isNew = false }: { initial: Mass; isNew?: 
     <div>
       <div className="flex flex-wrap items-center justify-between gap-3">
         <div className="flex flex-wrap items-center gap-3">
-          <h1 className="font-serif text-[32px] font-semibold text-primary sm:text-[40px]">{isNew ? "Monte sua Missa" : "Editar missa"}</h1>
+          <h1 className="font-serif text-[32px] font-semibold text-primary sm:text-[40px]">{isNew ? "Monte sua Missa" : readOnly ? "Missa" : "Editar missa"}</h1>
           <TutorialButton id="nova-missa" />
         </div>
         <p className="flex items-center gap-1.5 text-sm" aria-live="polite">
@@ -147,14 +150,18 @@ export function MassEditor({ initial, isNew = false }: { initial: Mass; isNew?: 
           {owner ? (
             <>
               <SharedAvatars ids={shared} />
-              <span>Compartilhada com {shared.length} {shared.length === 1 ? "pessoa" : "pessoas"}: todos podem editar.</span>
+              <span>
+                Compartilhada com {shared.length} {shared.length === 1 ? "pessoa" : "pessoas"}: elas veem a missa, abrem no Modo Missa e baixam o PDF. Só você e os administradores podem editar.
+              </span>
             </>
           ) : (
             <>
               <Users size={16} className="shrink-0 text-gold-ink" />
               <span>
-                Compartilhada por <strong className="font-medium text-ink">{person(mass.ownerId ?? "")?.name ?? "outra pessoa"}</strong>.
-                Você pode editar os cantos.
+                {massAccess(mass, userId) ? "Compartilhada" : "Criada"} por <strong className="font-medium text-ink">{person(mass.ownerId ?? "")?.name ?? "outra pessoa"}</strong>.{" "}
+                {readOnly
+                  ? "Você pode ver, abrir no Modo Missa e baixar o PDF; só quem criou a missa pode editar."
+                  : "Como administrador, você pode editar e compartilhar."}
               </span>
             </>
           )}
@@ -169,16 +176,17 @@ export function MassEditor({ initial, isNew = false }: { initial: Mass; isNew?: 
             value={mass.name}
             onChange={(e) => update((m) => ({ ...m, name: e.target.value }))}
             placeholder={defaultName(mass.date)}
+            readOnly={readOnly}
             className="h-11 w-full rounded-[6px] border border-border bg-surface px-3 font-serif text-lg font-semibold outline-none focus:border-primary focus:ring-2 focus:ring-gold/40"
           />
         </label>
         <label className="block">
           <span className="mb-1.5 block text-sm font-medium">Data</span>
-          <input type="date" value={mass.date} onChange={(e) => onDate(e.target.value)} className="h-11 w-full rounded-[6px] border border-border bg-surface px-3 outline-none focus:border-primary" />
+          <input type="date" value={mass.date} onChange={(e) => onDate(e.target.value)} disabled={readOnly} className="h-11 w-full rounded-[6px] border border-border bg-surface px-3 outline-none focus:border-primary" />
         </label>
         <label className="block">
           <span className="mb-1.5 block text-sm font-medium">Horário</span>
-          <input type="time" value={mass.time} onChange={(e) => update((m) => ({ ...m, time: e.target.value }))} className="h-11 w-full rounded-[6px] border border-border bg-surface px-3 outline-none focus:border-primary" />
+          <input type="time" value={mass.time} onChange={(e) => update((m) => ({ ...m, time: e.target.value }))} disabled={readOnly} className="h-11 w-full rounded-[6px] border border-border bg-surface px-3 outline-none focus:border-primary" />
         </label>
         <div className="flex flex-wrap items-center gap-x-5 gap-y-2 text-sm col-span-2 sm:col-span-3">
           <label className="flex items-center gap-2">
@@ -187,6 +195,7 @@ export function MassEditor({ initial, isNew = false }: { initial: Mass; isNew?: 
             <select
               value={mass.season ?? ""}
               onChange={(e) => update((m) => ({ ...m, season: (e.target.value || null) as Mass["season"] }))}
+              disabled={readOnly}
               className="h-9 rounded-md border border-border bg-surface px-2"
             >
               {taxonomy.seasons.map((s) => (
@@ -198,7 +207,7 @@ export function MassEditor({ initial, isNew = false }: { initial: Mass; isNew?: 
           </label>
           <label className="flex items-center gap-2">
             <span className="text-ink-muted">Ano:</span>
-            <select value={mass.year ?? ""} onChange={(e) => update((m) => ({ ...m, year: (e.target.value || null) as Mass["year"] }))} className="h-9 rounded-md border border-border bg-surface px-2">
+            <select value={mass.year ?? ""} onChange={(e) => update((m) => ({ ...m, year: (e.target.value || null) as Mass["year"] }))} disabled={readOnly} className="h-9 rounded-md border border-border bg-surface px-2">
               {taxonomy.years.map((y) => (
                 <option key={y.id} value={y.id}>
                   {y.id}
@@ -206,7 +215,7 @@ export function MassEditor({ initial, isNew = false }: { initial: Mass; isNew?: 
               ))}
             </select>
           </label>
-          <span className="text-ink-muted">(sugeridos pela data)</span>
+          {!readOnly && <span className="text-ink-muted">(sugeridos pela data)</span>}
           <span className="ml-auto font-medium">
             {filled} de {mass.slots.length} momentos
           </span>
@@ -243,18 +252,18 @@ export function MassEditor({ initial, isNew = false }: { initial: Mass; isNew?: 
         </label>
       )}
 
-      {/* Roteiro da celebração (PDF de 1 página): montado pelo admin; quem recebeu a missa também ajusta. */}
-      {(isAdmin || mass.script) && <ScriptEditor mass={mass} byId={byId} onChange={(script) => update((m) => ({ ...m, script }))} />}
+      {/* Roteiro da celebração (PDF de 1 página): montado pelo admin; quem recebeu a missa só baixa. */}
+      {(isAdmin || mass.script) && <ScriptEditor mass={mass} byId={byId} readOnly={readOnly} onChange={(script) => update((m) => ({ ...m, script }))} />}
 
       {error && <p className="mt-4 rounded-md bg-danger/10 px-3 py-2 text-sm text-danger">Não conseguimos carregar os cantos. Verifique sua conexão.</p>}
 
-      <div className="mt-6 lg:grid lg:grid-cols-[minmax(0,1fr)_minmax(0,440px)] lg:gap-6">
+      <div className={readOnly ? "mt-6" : "mt-6 lg:grid lg:grid-cols-[minmax(0,1fr)_minmax(0,440px)] lg:gap-6"}>
         {/* Momentos */}
         <ol className="space-y-2">
           {mass.slots.map((slot, i) => (
             <li
               key={slot.id}
-              draggable={dragId === slot.id}
+              draggable={!readOnly && dragId === slot.id}
               onDragOver={(e) => e.preventDefault()}
               onDrop={() => {
                 const from = mass.slots.findIndex((s) => s.id === dragId);
@@ -267,6 +276,7 @@ export function MassEditor({ initial, isNew = false }: { initial: Mass; isNew?: 
               } ${flash === slot.id ? "bg-primary-soft" : ""} ${dragId === slot.id ? "opacity-60 shadow-overlay" : ""}`}
             >
               <div className="flex items-center gap-2 px-2 py-2 sm:px-3">
+                {!readOnly && (
                 <span
                   onMouseDown={() => setDragId(slot.id)}
                   onMouseUp={() => setDragId(null)}
@@ -276,8 +286,9 @@ export function MassEditor({ initial, isNew = false }: { initial: Mass; isNew?: 
                 >
                   <GripVertical size={18} />
                 </span>
+                )}
                 <span className="w-6 text-center font-serif text-lg font-semibold text-gold-ink">{i + 1}</span>
-                {slot.moment === "extra" ? (
+                {slot.moment === "extra" && !readOnly ? (
                   <input
                     value={slot.label}
                     onChange={(e) => updateSlot(slot.id, (s) => ({ ...s, label: e.target.value }))}
@@ -287,6 +298,7 @@ export function MassEditor({ initial, isNew = false }: { initial: Mass; isNew?: 
                 ) : (
                   <span className="flex-1 text-xs font-semibold uppercase tracking-[0.08em]">{slot.label}</span>
                 )}
+                {!readOnly && (
                 <div className="flex items-center">
                   <IconBtn label={`Mover ${slot.label} para cima`} onClick={() => moveSlot(i, i - 1)} disabled={i === 0}>
                     <ArrowUp size={16} />
@@ -300,6 +312,7 @@ export function MassEditor({ initial, isNew = false }: { initial: Mass; isNew?: 
                     </IconBtn>
                   )}
                 </div>
+                )}
               </div>
 
               <div className="space-y-2 px-3 pb-3 sm:pl-12">
@@ -333,9 +346,11 @@ export function MassEditor({ initial, isNew = false }: { initial: Mass; isNew?: 
                               <Eye size={18} />
                             </IconBtn>
                           )}
-                          <IconBtn label="Remover canto" onClick={() => removeItem(slot, item.songId)}>
-                            <X size={18} />
-                          </IconBtn>
+                          {!readOnly && (
+                            <IconBtn label="Remover canto" onClick={() => removeItem(slot, item.songId)}>
+                              <X size={18} />
+                            </IconBtn>
+                          )}
                         </div>
                       </div>
                       {song?.key && (
@@ -344,6 +359,7 @@ export function MassEditor({ initial, isNew = false }: { initial: Mass; isNew?: 
                             songKey={song.key}
                             transpose={item.transpose}
                             preferFlats={prefs.preferFlats}
+                            readOnly={readOnly}
                             onChange={(v) => setTranspose(slot.id, item.songId, v)}
                           />
                         </div>
@@ -351,15 +367,20 @@ export function MassEditor({ initial, isNew = false }: { initial: Mass; isNew?: 
                     </div>
                   );
                 })}
-                <button
-                  onClick={() => setActiveSlot(slot.id)}
-                  className="flex min-h-11 w-full items-center gap-2 rounded-md px-3 text-sm font-semibold text-primary hover:bg-primary-soft"
-                >
-                  <Plus size={16} /> {slot.items.length ? "Adicionar outro canto" : "Escolher canto"}
-                </button>
+                {readOnly ? (
+                  !slot.items.length && <p className="px-3 py-2 text-sm text-ink-muted">Sem canto.</p>
+                ) : (
+                  <button
+                    onClick={() => setActiveSlot(slot.id)}
+                    className="flex min-h-11 w-full items-center gap-2 rounded-md px-3 text-sm font-semibold text-primary hover:bg-primary-soft"
+                  >
+                    <Plus size={16} /> {slot.items.length ? "Adicionar outro canto" : "Escolher canto"}
+                  </button>
+                )}
               </div>
             </li>
           ))}
+          {!readOnly && (
           <li>
             <button
               onClick={() => {
@@ -372,9 +393,11 @@ export function MassEditor({ initial, isNew = false }: { initial: Mass; isNew?: 
               <Plus size={16} /> Adicionar canto adicional (ex.: Ação de graças, Coroação de Nossa Senhora)
             </button>
           </li>
+          )}
         </ol>
 
         {/* Seletor: painel fixo no desktop, bottom sheet no mobile */}
+        {!readOnly && (
         <div className="hidden lg:block">
           <div className="sticky top-[96px] h-[calc(100vh-120px)] overflow-hidden rounded-[16px] border border-border bg-surface shadow-card">
             {current && songs ? (
@@ -387,6 +410,7 @@ export function MassEditor({ initial, isNew = false }: { initial: Mass; isNew?: 
             )}
           </div>
         </div>
+        )}
       </div>
 
       {current && songs && (
@@ -403,6 +427,7 @@ export function MassEditor({ initial, isNew = false }: { initial: Mass; isNew?: 
           song={preview.song}
           item={mass.slots.find((sl) => sl.id === preview.slotId)?.items.find((x) => x.songId === preview.song.id)}
           preferFlats={prefs.preferFlats}
+          readOnly={readOnly}
           onTranspose={(v) => preview.slotId && setTranspose(preview.slotId, preview.song.id, v)}
           onClose={() => setPreview(null)}
         />
@@ -413,7 +438,7 @@ export function MassEditor({ initial, isNew = false }: { initial: Mass; isNew?: 
           Voltar às missas
         </Link>
         <MassPdfButton mass={{ ...mass, name: mass.name.trim() || defaultName(mass.date) }} className="shrink-0 sm:ml-auto" />
-        {owner && (
+        {!readOnly && (
           <ShareMassButton
             mass={live ?? mass}
             className="shrink-0"
@@ -426,6 +451,7 @@ export function MassEditor({ initial, isNew = false }: { initial: Mass; isNew?: 
         )}
         <button
           onClick={() => {
+            if (readOnly) return router.push(massModeUrl(mass.id));
             const saved = saveMass({ ...mass, name: mass.name.trim() || defaultName(mass.date) });
             router.push(massModeUrl(saved.id));
           }}
@@ -458,13 +484,22 @@ function ToneControl({
   songKey,
   transpose,
   preferFlats,
+  readOnly = false,
   onChange,
 }: {
   songKey: string;
   transpose: number;
   preferFlats: boolean;
+  readOnly?: boolean;
   onChange: (v: number) => void;
 }) {
+  if (readOnly)
+    return (
+      <p className="px-1 py-1.5 text-sm">
+        <span className="mr-2 text-xs font-semibold uppercase tracking-[0.08em] text-ink-muted">Tom nesta missa</span>
+        <span className="font-semibold">{keyLabel(songKey, transpose, preferFlats)}</span>
+      </p>
+    );
   return (
     <div className="flex flex-wrap items-center gap-1 text-sm" role="group" aria-label="Tom nesta missa">
       <span className="mr-1 text-xs font-semibold uppercase tracking-[0.08em] text-ink-muted">Tom</span>
@@ -497,12 +532,14 @@ function SongPreview({
   song,
   item,
   preferFlats,
+  readOnly,
   onTranspose,
   onClose,
 }: {
   song: Song;
   item?: { transpose: number };
   preferFlats: boolean;
+  readOnly: boolean;
   onTranspose: (v: number) => void;
   onClose: () => void;
 }) {
@@ -524,7 +561,7 @@ function SongPreview({
           {song.key && (
             <div className="mt-3 rounded-[10px] bg-surface-2 px-2 py-1">
               {item ? (
-                <ToneControl songKey={song.key} transpose={transpose} preferFlats={preferFlats} onChange={onTranspose} />
+                <ToneControl songKey={song.key} transpose={transpose} preferFlats={preferFlats} readOnly={readOnly} onChange={onTranspose} />
               ) : (
                 <p className="px-1 py-1.5 text-sm">
                   <span className="mr-2 text-xs font-semibold uppercase tracking-[0.08em] text-ink-muted">Tom original</span>

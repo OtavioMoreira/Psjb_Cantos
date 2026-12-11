@@ -1,6 +1,6 @@
 # Estado do projeto: Cantos PSJB
 
-> Atualizado em **10/12/2026**. Resumo do que já existe e do que falta, para retomar o trabalho.
+> Atualizado em **11/12/2026**. Resumo do que já existe e do que falta, para retomar o trabalho.
 > As regras de negócio estão na skill `.claude/skills/psjb-regras-de-negocio/SKILL.md`, o produto e o roadmap no `planning.md` e as telas no `ux.md`.
 
 ## 1. Visão geral
@@ -26,7 +26,7 @@ apps/web  (Next.js 16)  ── /api/* (rewrite, mesmo domínio) ──▶  apps/
 |---|---|---|
 | Repertório (`/`, `/cantos`, `/cantos/[slug]`): **os 623 cantos do site antigo** | Busca sem acento, filtros por momento, tempo, ano, tema e recursos (estado na URL), cifra com transposição, "Só letra", refrão em negrito, partitura, áudio | ✅ **No build**: com `API_URL`, os cantos e as flags vêm da API; sem ela, do JSON |
 | Monte sua Missa, Minhas Missas | Editor por momentos, tom por missa, salvamento automático, duplicar, excluir com "Desfazer" | ✅ Salva no servidor, com cache local e fila de envio por missa; **duas pessoas editando ao mesmo tempo têm as alterações juntadas** (versão + `If-Match`, 24/11); **missa sugerida da semana** (admin sugere, todos veem de hoje a domingo em Minhas Missas e Nova missa e usam como base; 26/11), com **roteiro da celebração em PDF de 1 página** no formato da paróquia; no editor, cada canto tem atalhos de partitura, cifra e áudio, e canto aprovado mas não publicado já aparece pelo nome |
-| Compartilhar missa | Escolher pessoas (busca no servidor) **e link de convite** (`/convite?token=`): quem abre entra e vira convidado | ✅ |
+| Compartilhar missa | Escolher pessoas (busca no servidor) **e link de convite** (`/convite?token=`): quem abre entra e vira convidado. **Desde 11/12/2026 o convidado só vê** (Modo Missa, PDF, roteiro); editar e compartilhar é do dono ou de um admin | ✅ |
 | Modo Missa e PDF | Apresentação em tela cheia no tablet, pedal Bluetooth, tela acesa; PDF com roteiro; **player de áudio** e **funciona sem internet** depois de aberto uma vez (service worker) (24/11); **partitura em PDF no Salmo e na Aclamação**, com **troca de tom só dos acordes** quando o PDF os tem em texto, como os da diocese (27/11); **lista de cantos em PDF de 1 página para o WhatsApp**, no modal Compartilhar (10/12); o índice de cantos vai à rede primeiro, então canto recém-publicado já aparece no seletor da missa (10/12) | ✅ (lê o cache das missas) |
 | Desenho do acorde | Passar o mouse (ou tocar) num acorde da cifra mostra o desenho no violão, com dedos, pestana e outras posições (`lib/chordShapes.ts`, `ChordDiagram`) | ✅ (não depende da API) |
 | Vídeos "Como usar" | Botão **"Como usar"** no topo de cada seção do menu (Cantos, Visão geral, Minhas Missas, Monte sua Missa, Meu perfil e as 7 telas do Admin) abre um vídeo de 20 a 60 s com narração em voz feminina e piano de fundo (10/12). Os 12 vídeos (17 MB) ficam em `public/tutoriais/` e são gerados a partir de `docs/tutoriais/roteiros.md` por `tools/tutoriais/` (gravação com dados fictícios, voz Kokoro, música e montagem com ffmpeg) | ✅ (não depende da API) |
@@ -55,7 +55,7 @@ Fastify + TypeScript em **arquitetura hexagonal**: `routes → controllers → a
 | Contas | `POST /api/users` (cadastro), `GET/PATCH /api/me`, `POST /api/auth/password` | Cadastro nasce **pendente**; trocar a senha derruba os outros aparelhos |
 | Admin de usuários | `GET /api/admin/users`, `PATCH .../:id/activate`, `PATCH .../:id`, `POST .../:id/block` · `/unblock` · `/reset-password` · `/reset-link` · `/invite`, `POST /api/admin/users/invite`, `DELETE .../:id` | Só admin (`requireRole`). Não age sobre si mesmo; sempre sobra 1 admin ativo (`LAST_ADMIN`); bloquear e senha temporária derrubam as sessões; ativar manda "Sua conta foi liberada"; convite cria a conta pendente com link de 7 dias para criar a senha |
 | Movimentos | `GET /api/movements`; admin: `POST/PATCH/DELETE /api/admin/movements` | Vários por pessoa (`user_movements`, `movementIds`); excluir em uso → 409 |
-| Missas | `GET/POST /api/masses`, `GET/PUT/PATCH/DELETE /api/masses/:id`, `duplicate`, `shares`, `shares/me`, `share-link`, `POST /api/masses/join` | Dono × convidado; 403 para os demais (inclusive admin) |
+| Missas | `GET/POST /api/masses`, `GET/PUT/PATCH/DELETE /api/masses/:id`, `duplicate`, `shares`, `shares/me`, `share-link`, `POST /api/masses/join` | Editar e compartilhar: dono ou admin (11/12/2026); convidado só vê; excluir só o dono; 403 para os demais |
 | Cantos | `GET /api/songs` (`?q=&flags=&full=1`), `GET /api/songs/:ref`; admin: CRUD + `PUT/DELETE /api/admin/songs/:id/files/:kind` | Busca sem acento; filtro OU no grupo e E entre grupos; canto em missa não é excluído |
 | Flags | `GET /api/flags`; admin: `POST/PUT/DELETE /api/admin/flags` | Grupos: momento, tempo, ano, tema, outro |
 | Publicar | `POST /api/admin/site/publish`, `GET /api/admin/site/status` | Chama `SITE_DEPLOY_HOOK_URL`; sem ele → 501. O status diz se há alterações não publicadas (gatilhos do banco) |

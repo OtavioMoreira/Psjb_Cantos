@@ -1,5 +1,5 @@
 import { z } from "zod";
-import { massAccess, MOMENTS, SEASONS, TRANSPOSE_MAX, TRANSPOSE_MIN, YEARS, type Mass, type MassAccess } from "../domain/mass.js";
+import { canEditMass, massAccess, MOMENTS, SEASONS, TRANSPOSE_MAX, TRANSPOSE_MIN, YEARS, type Mass, type MassAccess, type MassViewer } from "../domain/mass.js";
 
 const itemSchema = z.object({
   songId: z.number().int().positive(),
@@ -110,7 +110,9 @@ export interface MassDTO {
   sharedWith: PersonDTO[];
   /** Como a pessoa que pediu enxerga a missa: dona, convidada ou só a sugestão da semana (leitura). */
   access: MassAccess | "suggestion";
-  /** Só para o dono: token do link de convite (null = sem link). Convidados recebem sempre null. */
+  /** Pode editar e compartilhar: o dono ou um administrador. Convidado só vê. */
+  canEdit: boolean;
+  /** Só para quem pode compartilhar (dono ou admin): token do link de convite. Convidados recebem sempre null. */
   shareToken: string | null;
   /** Mandar de volta no If-Match do PUT/PATCH: se outra pessoa salvou antes, a API responde 409. */
   version: number;
@@ -119,7 +121,9 @@ export interface MassDTO {
   updatedAt: string;
 }
 
-export function toMassDTO(m: Mass, viewerId: string): MassDTO {
+export function toMassDTO(m: Mass, viewer: Pick<MassViewer, "id" | "isAdmin">): MassDTO {
+  const member = massAccess(m, viewer.id);
+  const canEdit = canEditMass(m, viewer);
   return {
     id: m.id,
     name: m.name,
@@ -132,9 +136,10 @@ export function toMassDTO(m: Mass, viewerId: string): MassDTO {
     script: m.script,
     owner: m.owner,
     // Quem só vê a sugestão não precisa saber com quem o admin compartilhou.
-    sharedWith: massAccess(m, viewerId) ? m.sharedWith : [],
-    access: massAccess(m, viewerId) ?? (m.suggested ? "suggestion" : "shared"),
-    shareToken: massAccess(m, viewerId) === "owner" ? m.shareToken : null,
+    sharedWith: member || canEdit ? m.sharedWith : [],
+    access: member ?? (m.suggested ? "suggestion" : "shared"),
+    canEdit,
+    shareToken: canEdit ? m.shareToken : null,
     version: m.version,
     updatedBy: m.updatedBy,
     createdAt: m.createdAt.toISOString(),

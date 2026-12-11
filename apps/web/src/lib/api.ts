@@ -73,6 +73,8 @@ export interface ApiMass {
   sharedWith: ApiPerson[];
   /** "suggestion": a pessoa só vê a sugestão da semana (sem editar). */
   access: "owner" | "shared" | "suggestion";
+  /** Pode editar e compartilhar (dono ou administrador). Convidado só vê. */
+  canEdit: boolean;
   shareToken: string | null;
   /** Vai de volta no If-Match: se outra pessoa salvou antes, a API responde 409 MASS_CONFLICT. */
   version: number;

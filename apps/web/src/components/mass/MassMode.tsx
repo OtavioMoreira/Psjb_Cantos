@@ -5,7 +5,7 @@ import Link from "next/link";
 import { useRouter, useSearchParams } from "next/navigation";
 import { ChevronLeft, ChevronRight, Expand, FileMusic, Guitar, Headphones, List, Minus, Moon, Plus, Shrink, Sun, SunDim, Type, X } from "lucide-react";
 import type { MassItem, MassSlot } from "@/lib/types";
-import { saveMass, setPrefs, usePrefs, useMasses } from "@/lib/store";
+import { saveMass, setPrefs, useCanEditMass, usePrefs, useMasses } from "@/lib/store";
 import { useHydrated } from "@/lib/hooks";
 import { useSongMap } from "@/lib/useSongIndex";
 import { keyLabel, wrapSemitones } from "@/lib/chords";
@@ -37,7 +37,21 @@ export function MassMode() {
   const id = useSearchParams().get("id") ?? "";
   const router = useRouter();
   const hydrated = useHydrated();
-  const mass = useMasses().find((m) => m.id === id);
+  const stored = useMasses().find((m) => m.id === id);
+  const canEdit = useCanEditMass(stored);
+  // Quem só recebeu a missa muda o tom só neste aparelho, enquanto estiver aqui (não salva na missa).
+  const [localTone, setLocalTone] = useState<Record<string, number>>({});
+  const mass = useMemo(
+    () =>
+      stored && {
+        ...stored,
+        slots: stored.slots.map((s) => ({
+          ...s,
+          items: s.items.map((it) => ({ ...it, transpose: localTone[`${s.id}:${it.songId}`] ?? it.transpose })),
+        })),
+      },
+    [stored, localTone],
+  );
   const prefs = usePrefs();
   // Índice do site + os cantos da missa que ainda não estão nele (aprovados e não publicados).
   const { songs, error, byId } = useSongMap(useMemo(() => (mass ? mass.slots.flatMap((s) => s.items.map((i) => i.songId)) : []), [mass]));
@@ -194,6 +208,10 @@ export function MassMode() {
 
   const setTranspose = (delta: number) => {
     if (!mass || !step) return;
+    if (!canEdit) {
+      setLocalTone((t) => ({ ...t, [`${step.slot.id}:${step.item.songId}`]: wrapSemitones(step.item.transpose + delta) }));
+      return;
+    }
     saveMass({
       ...mass,
       slots: mass.slots.map((s) =>

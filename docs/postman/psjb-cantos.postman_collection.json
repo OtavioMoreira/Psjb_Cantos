@@ -2180,7 +2180,7 @@
     },
     {
       "name": "Missas",
-      "description": "Monte sua Missa. Dono e convidados veem e editam; **só o dono** exclui e compartilha. Quem não é dono nem convidado recebe 403.",
+      "description": "Monte sua Missa. **Editar e compartilhar:** só o dono ou um administrador (que acessa qualquer missa). **Convidado só vê** (403 ao editar). **Excluir:** só o dono. Quem não é dono, convidado nem admin recebe 403. `canEdit` diz se a pessoa logada pode editar.",
       "item": [
         {
           "name": "Listar minhas missas",
@@ -2442,7 +2442,7 @@
                 "shares"
               ]
             },
-            "description": "Substitui a lista de convidados (mande `[]` para tirar todos). Só o dono. Só contas **ativas** (400 com `invalidUserIds`); o próprio dono é ignorado.",
+            "description": "Substitui a lista de convidados (mande `[]` para tirar todos). Dono ou admin. Só contas **ativas** (400 com `invalidUserIds`); o próprio dono é ignorado.",
             "body": {
               "mode": "raw",
               "raw": "{\n  \"userIds\": [\n    \"{{userId}}\"\n  ]\n}",
@@ -2480,7 +2480,7 @@
                 "{{massId}}"
               ]
             },
-            "description": "Com o token de **Login (pessoa cadastrada)**. `access` = `shared`.",
+            "description": "Com o token de **Login (pessoa cadastrada)**. `access` = `shared` e `canEdit` = `false`.",
             "auth": {
               "type": "bearer",
               "bearer": [
@@ -2499,6 +2499,54 @@
                 "type": "text/javascript",
                 "exec": [
                   "pm.test('status ' + pm.response.code, () => pm.expect(pm.response.code).to.be.below(400));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Convidado: tentar editar (403)",
+          "request": {
+            "method": "PATCH",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/masses/{{massId}}",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "masses",
+                "{{massId}}"
+              ]
+            },
+            "description": "Convidado só vê: editar é do dono ou de um administrador.",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"name\": \"Editada pelo convidado\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{memberToken}}",
+                  "type": "string"
+                }
+              ]
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('convidado não edita', () => pm.response.to.have.status(403));"
                 ]
               }
             }
@@ -2600,7 +2648,7 @@
                 "share-link"
               ]
             },
-            "description": "Só o dono. Devolve `{ token, path }`; o link completo é o domínio do site + `path` (ex.: `https://…/convite?token=…`). Chamar de novo devolve o **mesmo** link."
+            "description": "Dono ou admin. Devolve `{ token, path }`; o link completo é o domínio do site + `path` (ex.: `https://…/convite?token=…`). Chamar de novo devolve o **mesmo** link."
           },
           "event": [
             {
@@ -2679,7 +2727,7 @@
                 "share-link"
               ]
             },
-            "description": "Só o dono. O link para de funcionar; quem já entrou continua convidado. Gerar de novo cria outro token."
+            "description": "Dono ou admin. O link para de funcionar; quem já entrou continua convidado. Gerar de novo cria outro token."
           },
           "event": [
             {

@@ -119,8 +119,8 @@ interface Mass {
   season: SeasonId | null; // sugerido pela data, editável
   year: YearId | null;     // sugerido pela data, editável
   slots: MassSlot[];
-  ownerId?: string;     // quem criou (só o dono exclui e compartilha)
-  sharedWith?: string[]; // IDs dos usuários com acesso (editam os cantos)
+  ownerId?: string;     // quem criou (edita e compartilha, como um admin; só ele exclui)
+  sharedWith?: string[]; // IDs dos usuários com acesso (só veem)
   updatedAt: string;
 }
 interface MassSlot { id: string; moment: MomentId | 'extra'; label: string; items: MassItem[] } // vários cantos por momento
@@ -234,13 +234,13 @@ Estado do cliente em `localStorage`:
   - a capa traz o roteiro, com a página de cada canto;
   - os cantos saem com o tom da missa, o refrão em negrito e rodapé com a paginação;
   - é gerado no navegador (jsPDF sob demanda), com o nome `missa-<nome>-<data>.pdf`.
-- 🟡 **Compartilhar missa com a equipe** (qualquer papel, só o dono):
+- 🟡 **Compartilhar missa com a equipe** (o dono, de qualquer papel, ou um administrador):
   - modal com seleção múltipla e busca de pessoas ativas;
-  - quem recebe vê a missa em "Minhas Missas", edita os cantos, abre no Modo Missa e baixa o PDF, e pode "Sair desta missa";
-  - só o dono exclui ou muda o compartilhamento.
+  - quem recebe vê a missa em "Minhas Missas", abre no Modo Missa e baixa o PDF, e pode "Sair desta missa", **mas não edita** (11/12/2026);
+  - editar e mudar o compartilhamento: o dono ou um administrador (que acessa qualquer missa); excluir: só o dono.
   - Fase 1: salvo na missa (`ownerId`, `sharedWith`) no `localStorage`, então só funciona no mesmo aparelho.
   - ✅ **Com a API:** a busca de pessoas vai ao servidor e o compartilhamento vale em qualquer aparelho. 🔜 E-mail de aviso.
-- ✅ **Link de convite** (com a API): o dono gera, copia ou envia pelo celular (`navigator.share`) e pode desativar. Quem abre `/convite?token=` entra (ou é levado ao login e volta) e vira convidado automaticamente, caindo direto no editor.
+- ✅ **Link de convite** (com a API): o dono (ou um admin) gera, copia ou envia pelo celular (`navigator.share`) e pode desativar. Quem abre `/convite?token=` entra (ou é levado ao login e volta) e vira convidado automaticamente, caindo direto no editor.
 - ✅ **Missas salvas no servidor** (com a API), com o `localStorage` como cache e uma fila de envio por missa. "Salvo só neste aparelho" quando o envio falha.
 
 ### E6. Modo Missa: apresentação no tablet ✅
@@ -364,15 +364,15 @@ As rotas com ID usam query string (`?id=`, `?token=`) porque o site é exportado
 | GET | `/api/masses?when=upcoming\|past\|all&q=` | ✅ | missas que criei ou que foram compartilhadas comigo; `access` = `owner` ou `shared` |
 | GET | `/api/masses/suggestions` | ✅ | logado: missas **sugeridas para todos** por um admin com data de hoje até o domingo (hoje, se for domingo; fuso de Brasília), em ordem de data e hora. Só leitura (`access: "suggestion"`, `sharedWith: []` para quem não é dono nem convidado) |
 | POST | `/api/masses` | ✅ | cria `{ name, date, time, season, year, suggested, script, slots }` (tudo opcional) → 201. `script` é o roteiro da celebração (`{ title, notes, items: [{ id, title, kind: texto|cantos, slotIds, text, boxed }] }`, até 60 itens de 4.000 caracteres) ou null. `suggested: true` só para admin (403) e exige `date` (400); ligar ou desligar depois (PUT/PATCH) é só do dono admin |
-| GET | `/api/masses/:id` | ✅ | dono ou convidado; 403 para os outros; 404 se não existe |
-| PUT | `/api/masses/:id` | ✅ | substitui a missa inteira (dono ou convidado). `If-Match: <version>` opcional: se outra pessoa salvou antes, 409 `MASS_CONFLICT` com a missa atual |
-| PATCH | `/api/masses/:id` | ✅ | muda só os campos enviados (dono ou convidado); mesmo `If-Match` |
+| GET | `/api/masses/:id` | ✅ | dono, convidado ou admin; 403 para os outros; 404 se não existe. `canEdit` diz se a pessoa pode editar |
+| PUT | `/api/masses/:id` | ✅ | substitui a missa inteira (dono ou admin; convidado → 403). `If-Match: <version>` opcional: se outra pessoa salvou antes, 409 `MASS_CONFLICT` com a missa atual |
+| PATCH | `/api/masses/:id` | ✅ | muda só os campos enviados (dono ou admin; convidado → 403); mesmo `If-Match` |
 | DELETE | `/api/masses/:id` | ✅ | só o dono → 204 |
 | POST | `/api/masses/:id/duplicate` | ✅ | cópia de quem duplicou: "Cópia de …", sem data e sem compartilhamento → 201 |
-| PUT | `/api/masses/:id/shares` | ✅ | só o dono: `{ userIds }` substitui a lista; só contas ativas (400 `invalidUserIds`) |
+| PUT | `/api/masses/:id/shares` | ✅ | dono ou admin: `{ userIds }` substitui a lista; só contas ativas (400 `invalidUserIds`) |
 | DELETE | `/api/masses/:id/shares/me` | ✅ | quem recebeu sai da missa → 204 |
-| POST | `/api/masses/:id/share-link` | ✅ | só o dono: gera (ou devolve o mesmo) link de convite → `{ token, path }` |
-| DELETE | `/api/masses/:id/share-link` | ✅ | só o dono: desativa o link (quem entrou continua) → 204 |
+| POST | `/api/masses/:id/share-link` | ✅ | dono ou admin: gera (ou devolve o mesmo) link de convite → `{ token, path }` |
+| DELETE | `/api/masses/:id/share-link` | ✅ | dono ou admin: desativa o link (quem entrou continua) → 204 |
 | POST | `/api/masses/join` | ✅ | logado: `{ token }` → vira convidado (ou só recebe a missa, se já tinha acesso). 404 se o link foi desativado |
 | GET | `/api/songs?q=&flags=&page=&pageSize=` | ✅ | público: cantos ativos, sem a letra. `flags` = ids (OU no grupo, E entre grupos); `q` sem acento |
 | GET | `/api/songs/:ref` | ✅ | público: canto por id ou slug, com letra e flags |

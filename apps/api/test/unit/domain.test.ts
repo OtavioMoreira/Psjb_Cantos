@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { massAccess } from "../../src/domain/mass.js";
+import { canEditMass, massAccess } from "../../src/domain/mass.js";
 import { songSlug } from "../../src/domain/song.js";
 import { hasRole, normalizeEmail } from "../../src/domain/user.js";
 import { AppError } from "../../src/domain/errors.js";
@@ -18,6 +18,15 @@ describe("songSlug (regra do site: NNN-titulo)", () => {
   it("título só com símbolos ainda gera um slug válido", () => {
     expect(songSlug("!!!", null)).toBe("canto");
     expect(songSlug("x".repeat(500), null).length).toBeLessThanOrEqual(160);
+  });
+});
+
+describe("canEditMass", () => {
+  it("dono ou administrador editam e compartilham; convidado e os outros, não", () => {
+    const m = { owner: { id: "dono", name: "Dono", photoUrl: null } };
+    expect(canEditMass(m, { id: "dono", isAdmin: false })).toBe(true);
+    expect(canEditMass(m, { id: "admin", isAdmin: true })).toBe(true);
+    expect(canEditMass(m, { id: "conv", isAdmin: false })).toBe(false);
   });
 });
 

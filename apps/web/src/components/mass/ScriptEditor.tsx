@@ -12,10 +12,22 @@ const field = "w-full rounded-[6px] border border-border bg-surface px-3 outline
  * Roteiro da celebração (o folheto de 1 página da equipe de liturgia). O admin monta junto da missa:
  * os itens de canto puxam os números dos momentos, os de texto levam a motivação, as preces etc.
  */
-export function ScriptEditor({ mass, byId, onChange }: { mass: Mass; byId: Map<number, Song>; onChange: (script: MassScript | null) => void }) {
+export function ScriptEditor({
+  mass,
+  byId,
+  readOnly = false,
+  onChange,
+}: {
+  mass: Mass;
+  byId: Map<number, Song>;
+  /** Quem só recebeu a missa: baixa o PDF, sem editar. */
+  readOnly?: boolean;
+  onChange: (script: MassScript | null) => void;
+}) {
   const script = mass.script ?? null;
   const [busy, setBusy] = useState(false);
 
+  if (!script && readOnly) return null;
   if (!script)
     return (
       <section className="mt-4 rounded-[16px] border border-dashed border-border bg-surface p-4 sm:p-5">
@@ -64,6 +76,24 @@ export function ScriptEditor({ mass, byId, onChange }: { mass: Mass; byId: Map<n
       setBusy(false);
     }
   };
+
+  if (readOnly)
+    return (
+      <section className="mt-4 flex flex-wrap items-center justify-between gap-3 rounded-[16px] border border-border bg-surface p-4 shadow-card sm:p-5">
+        <h2 className="flex items-center gap-2 font-semibold">
+          <FileText size={18} className="text-gold-ink" /> Roteiro da celebração
+          <span className="text-sm font-normal text-ink-muted">({script.items.length} itens)</span>
+        </h2>
+        <button
+          type="button"
+          onClick={download}
+          disabled={busy}
+          className="inline-flex min-h-11 items-center gap-2 rounded-[10px] bg-primary-solid px-4 text-sm font-semibold text-[#FFFDF8] hover:bg-primary-hover disabled:opacity-60"
+        >
+          {busy ? <Loader2 size={16} className="animate-spin" /> : <FileDown size={16} />} Baixar roteiro (PDF)
+        </button>
+      </section>
+    );
 
   return (
     <details open className="group mt-4 rounded-[16px] border border-border bg-surface shadow-card">

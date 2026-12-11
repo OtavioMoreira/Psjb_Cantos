@@ -109,7 +109,8 @@ function useCandidates(q: string, ownerId: string | undefined): { list: Candidat
         .then((found) => {
           if (!alive) return;
           rememberPeople(found);
-          setRemote({ q, list: found.map((p) => ({ id: p.id, name: p.name, email: p.email, detail: p.movements.join(", ") })) });
+          // O servidor já tira quem busca; um admin compartilhando a missa de outra pessoa não vê o dono.
+          setRemote({ q, list: found.filter((p) => p.id !== ownerId).map((p) => ({ id: p.id, name: p.name, email: p.email, detail: p.movements.join(", ") })) });
         })
         .catch(() => alive && setRemote({ q, list: [] }));
     }, 250);
@@ -117,7 +118,7 @@ function useCandidates(q: string, ownerId: string | undefined): { list: Candidat
       alive = false;
       clearTimeout(t);
     };
-  }, [q]);
+  }, [q, ownerId]);
 
   const local = useMemo(() => {
     const terms = normalize(q.trim()).split(/\s+/).filter(Boolean);

@@ -99,30 +99,64 @@ describe("CRUD de missas", () => {
 });
 
 describe("Permissões e compartilhamento", () => {
-  it("quem não é dono nem convidado recebe 403", async () => {
+  it("quem não é dono, convidado nem admin recebe 403", async () => {
     const mass = await createMass();
     expect((await req("bruno", "GET", `/masses/${mass.id}`)).statusCode).toBe(403);
     expect((await req("bruno", "PATCH", `/masses/${mass.id}`, { name: "x" })).statusCode).toBe(403);
-    // Admin também não vê missa alheia: a missa é pessoal.
-    expect((await req("admin", "GET", `/masses/${mass.id}`)).statusCode).toBe(403);
+    expect((await req("bruno", "POST", `/masses/${mass.id}/duplicate`)).statusCode).toBe(403);
   });
 
-  it("convidado vê e edita, mas não exclui nem compartilha; pode sair", async () => {
+  it("dono: canEdit; convidado só vê (não edita, não compartilha, não exclui) e pode sair", async () => {
     const mass = await createMass();
+    expect(mass).toMatchObject({ canEdit: true });
     const shared = await req("ana", "PUT", `/masses/${mass.id}/shares`, { userIds: [ids.bruno, ids.ana] });
     // O próprio dono é ignorado na lista.
     expect(shared.json().mass.sharedWith.map((p: { id: string }) => p.id)).toEqual([ids.bruno]);
 
     const seen = await req("bruno", "GET", "/masses");
-    expect(seen.json().masses[0]).toMatchObject({ id: mass.id, access: "shared" });
-    expect((await req("bruno", "PATCH", `/masses/${mass.id}`, { name: "Editado pelo Bruno" })).statusCode).toBe(200);
+    expect(seen.json().masses[0]).toMatchObject({ id: mass.id, access: "shared", canEdit: false, shareToken: null });
+    const patch = await req("bruno", "PATCH", `/masses/${mass.id}`, { name: "Editado pelo Bruno" });
+    expect(patch.statusCode).toBe(403);
+    expect(patch.json().error.message).toMatch(/Só quem criou a missa ou um administrador/);
+    expect((await req("bruno", "PUT", `/masses/${mass.id}`, MASS)).statusCode).toBe(403);
 
     expect((await req("bruno", "DELETE", `/masses/${mass.id}`)).statusCode).toBe(403);
     expect((await req("bruno", "PUT", `/masses/${mass.id}/shares`, { userIds: [] })).statusCode).toBe(403);
+    // Ver e duplicar (a cópia é dele) continuam valendo.
+    expect((await req("bruno", "GET", `/masses/${mass.id}`)).statusCode).toBe(200);
+    expect((await req("bruno", "POST", `/masses/${mass.id}/duplicate`)).statusCode).toBe(201);
 
     expect((await req("bruno", "DELETE", `/masses/${mass.id}/shares/me`)).statusCode).toBe(204);
-    expect((await req("bruno", "GET", "/masses")).json().masses).toHaveLength(0);
-    expect((await req("ana", "GET", `/masses/${mass.id}`)).json().mass.name).toBe("Editado pelo Bruno");
+    expect((await req("bruno", "GET", "/masses")).json().masses.filter((m: { id: string }) => m.id === mass.id)).toHaveLength(0);
+    expect((await req("ana", "GET", `/masses/${mass.id}`)).json().mass.name).toBe(MASS.name);
+  });
+
+  it("administrador vê, edita e compartilha qualquer missa, mas não exclui a dos outros", async () => {
+    const mass = await createMass();
+    const got = await req("admin", "GET", `/masses/${mass.id}`);
+    expect(got.statusCode).toBe(200);
+    expect(got.json().mass).toMatchObject({ canEdit: true, access: "shared" });
+    // Não entra em "Minhas Missas" do admin: ele só não é barrado.
+    expect((await req("admin", "GET", "/masses")).json().masses).toHaveLength(0);
+
+    expect((await req("admin", "PATCH", `/masses/${mass.id}`, { name: "Ajustada pela coordenação" })).json().mass.name).toBe("Ajustada pela coordenação");
+    const shared = await req("admin", "PUT", `/masses/${mass.id}/shares`, { userIds: [ids.bruno] });
+    expect(shared.statusCode).toBe(200);
+    expect(adapters.email.last("bruno@psjb.org.br")!.subject).toMatch(/Admin compartilhou uma missa/);
+    expect((await req("admin", "POST", `/masses/${mass.id}/share-link`)).statusCode).toBe(200);
+    expect((await req("admin", "DELETE", `/masses/${mass.id}`)).statusCode).toBe(403);
+  });
+
+  it("admin convidado que compartilha não sai da lista; ao perder o papel, vira só leitura", async () => {
+    const mass = await createMass();
+    await req("ana", "PUT", `/masses/${mass.id}/shares`, { userIds: [ids.admin] });
+    const res = await req("admin", "PUT", `/masses/${mass.id}/shares`, { userIds: [ids.admin, ids.bruno, ids.ana] });
+    expect(res.json().mass.sharedWith.map((p: { id: string }) => p.id).sort()).toEqual([ids.admin, ids.bruno].sort());
+
+    // O papel é lido do banco: vale na hora, sem esperar o refresh do token.
+    await adapters.users.adminUpdate(ids.admin, { roles: ["musico"] });
+    expect((await req("admin", "PATCH", `/masses/${mass.id}`, { name: "x" })).statusCode).toBe(403);
+    expect((await req("admin", "GET", `/masses/${mass.id}`)).json().mass.canEdit).toBe(false);
   });
 
   it("quem entra na lista recebe o e-mail \"compartilhou uma missa\"; quem já estava não recebe de novo", async () => {
@@ -178,20 +212,19 @@ describe("Concorrência na edição (If-Match)", () => {
 
   it("a versão sobe a cada gravação; versão antiga recebe 409 com a missa atual e quem salvou", async () => {
     const mass = await createMass();
-    await req("ana", "PUT", `/masses/${mass.id}/shares`, { userIds: [ids.bruno] });
     const v1 = (await req("ana", "GET", `/masses/${mass.id}`)).json().mass.version;
     expect(v1).toBe(1);
 
-    // Bruno salva primeiro, com a versão certa.
-    const bruno = await put("bruno", mass.id, v1, { ...MASS, name: "Do Bruno" });
-    expect(bruno.statusCode).toBe(200);
-    expect(bruno.json().mass).toMatchObject({ version: 2, updatedBy: { id: ids.bruno, name: "Bruno" } });
+    // O admin salva primeiro, com a versão certa.
+    const admin = await put("admin", mass.id, v1, { ...MASS, name: "Do admin" });
+    expect(admin.statusCode).toBe(200);
+    expect(admin.json().mass).toMatchObject({ version: 2, updatedBy: { id: ids.admin, name: "Admin" } });
 
     // Ana ainda estava na versão 1.
     const ana = await put("ana", mass.id, v1, { ...MASS, name: "Da Ana" });
     expect(ana.statusCode).toBe(409);
-    expect(ana.json().error).toMatchObject({ code: "MASS_CONFLICT", details: { mass: { name: "Do Bruno", version: 2 } } });
-    expect(ana.json().error.message).toMatch(/Bruno alterou/);
+    expect(ana.json().error).toMatchObject({ code: "MASS_CONFLICT", details: { mass: { name: "Do admin", version: 2 } } });
+    expect(ana.json().error.message).toMatch(/Admin alterou/);
 
     // Com a versão nova (ETag entre aspas também vale), grava.
     expect((await put("ana", mass.id, '"2"', { ...MASS, name: "Juntas" })).json().mass.version).toBe(3);
@@ -229,7 +262,7 @@ describe("Link de convite", () => {
     expect((await req("ana", "POST", "/masses/join", { token: link.token })).json().mass.access).toBe("owner");
   });
 
-  it("só o dono gera ou desativa; link desativado deixa de funcionar, mas quem entrou continua", async () => {
+  it("convidado não gera nem desativa; link desativado deixa de funcionar, mas quem entrou continua", async () => {
     const mass = await createMass();
     const { token } = (await req("ana", "POST", `/masses/${mass.id}/share-link`)).json();
     await req("bruno", "POST", "/masses/join", { token });
@@ -323,12 +356,14 @@ describe("Missa sugerida (a missa do padre)", () => {
     expect((await req("ana", "GET", "/masses")).json().masses).toEqual([]);
   });
 
-  it("convidado edita os cantos, mas não liga nem desliga a sugestão", async () => {
+  it("convidado não edita; outro admin edita os cantos, mas não liga nem desliga a sugestão", async () => {
+    await addUser("admin2", { roles: ["admin", "musico"] });
     const id = (await req("admin", "POST", "/masses", { ...MASS, date: sunday, suggested: true })).json().mass.id;
     await req("admin", "PUT", `/masses/${id}/shares`, { userIds: [ids.ana] });
+    expect((await req("ana", "PUT", `/masses/${id}`, { ...MASS, date: sunday, suggested: true })).statusCode).toBe(403);
     // O editor manda a missa inteira (com suggested igual): passa.
-    expect((await req("ana", "PUT", `/masses/${id}`, { ...MASS, date: sunday, suggested: true })).statusCode).toBe(200);
-    expect((await req("ana", "PATCH", `/masses/${id}`, { suggested: false })).statusCode).toBe(403);
+    expect((await req("admin2", "PUT", `/masses/${id}`, { ...MASS, date: sunday, suggested: true })).statusCode).toBe(200);
+    expect((await req("admin2", "PATCH", `/masses/${id}`, { suggested: false })).statusCode).toBe(403);
     expect((await req("admin", "PATCH", `/masses/${id}`, { suggested: false })).json().mass.suggested).toBe(false);
   });
 

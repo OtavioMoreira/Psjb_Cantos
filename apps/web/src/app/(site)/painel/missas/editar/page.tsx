@@ -2,14 +2,17 @@
 
 import { Suspense, useEffect, useState } from "react";
 import { useSearchParams } from "next/navigation";
-import { fetchMass, useMassesVersion, useMyMasses } from "@/lib/store";
+import { fetchMass, massAccess, useIsAdmin, useMasses, useMassesVersion, useSession } from "@/lib/store";
 import { API_ENABLED, ApiError } from "@/lib/api";
 import { MassEditor } from "@/components/mass/MassEditor";
 import { ButtonLink } from "@/components/ui/Button";
 
 function Editor() {
   const id = useSearchParams().get("id");
-  const mass = useMyMasses().find((m) => m.id === id);
+  const { userId } = useSession();
+  const isAdmin = useIsAdmin();
+  // Dono, convidado ou administrador (que abre qualquer missa, inclusive pelo link direto).
+  const mass = useMasses().find((m) => m.id === id && (isAdmin || massAccess(m, userId) !== null));
   const version = useMassesVersion();
   // Com a API, a missa pode ainda não estar neste aparelho (link direto): busca no servidor.
   const [lookup, setLookup] = useState<{ id: string; error?: string } | null>(null);

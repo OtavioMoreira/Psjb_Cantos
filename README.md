@@ -89,10 +89,10 @@ API_URL=http://localhost:3333 npm run dev:web
 | GET | `/api/movements` | público: lista de movimentos (cadastro) |
 | GET | `/api/users/search` | logado: pessoas ativas para compartilhar missa |
 | GET · POST | `/api/masses` | logado: minhas missas (criadas ou compartilhadas comigo) e criar |
-| GET · PUT · PATCH · DELETE | `/api/masses/:id` | dono ou convidado; **excluir só o dono** |
-| POST | `/api/masses/:id/duplicate` | dono ou convidado |
-| PUT · DELETE | `/api/masses/:id/shares` · `/api/masses/:id/shares/me` | compartilhar (só o dono) · sair (convidado) |
-| POST · DELETE | `/api/masses/:id/share-link` | link de convite: gerar · desativar (só o dono) |
+| GET · PUT · PATCH · DELETE | `/api/masses/:id` | ver: dono, convidado ou admin; **editar: dono ou admin**; **excluir: só o dono** |
+| POST | `/api/masses/:id/duplicate` | dono, convidado ou admin |
+| PUT · DELETE | `/api/masses/:id/shares` · `/api/masses/:id/shares/me` | compartilhar (dono ou admin) · sair (convidado) |
+| POST · DELETE | `/api/masses/:id/share-link` | link de convite: gerar · desativar (dono ou admin) |
 | POST | `/api/masses/join` | logado: entrar pelo link de convite |
 | GET | `/api/songs` · `/api/songs/:ref` · `/api/flags` | público: repertório (cantos ativos) e flags |
 | CRUD | `/api/admin/songs[/:id]` · PUT/DELETE `/api/admin/songs/:id/files/:kind` | só **admin**: cantos, PDF e áudio |

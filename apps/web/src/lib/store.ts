@@ -595,6 +595,20 @@ export function massAccess(m: Mass, userId: string | null): "dono" | "compartilh
   return null;
 }
 
+/**
+ * Editar e compartilhar: só o dono ou um administrador (que acessa qualquer missa). Quem recebeu a
+ * missa só vê, abre no Modo Missa e baixa o PDF. A API confere de novo (403).
+ */
+export function canEditMass(m: Mass, userId: string | null, isAdmin: boolean): boolean {
+  return massAccess(m, userId) === "dono" || isAdmin;
+}
+
+export function useCanEditMass(m: Mass | undefined): boolean {
+  const { userId } = useSession();
+  const isAdmin = useIsAdmin();
+  return Boolean(m && canEditMass(m, userId, isAdmin));
+}
+
 /** Quem recebeu a missa pode sair dela; a missa continua para o dono. */
 export function leaveMass(id: string) {
   const { userId } = sessionStore.read();
