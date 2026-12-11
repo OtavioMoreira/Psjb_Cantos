@@ -609,7 +609,7 @@ Comportamento:
 - **☾ Noturno**: alterna Dia → Noite → Sépia. O padrão segue `prefers-color-scheme`.
 - **Autoajuste**: se o canto couber em 1 tela com fonte ≥ 22px, não há rolagem. Em paisagem, se sobrar largura, a letra é dividida em 2 colunas (toggle "2 colunas").
 - **Tela sempre acesa**: Wake Lock API. Se não houver suporte, mostrar um aviso discreto ("Seu aparelho pode apagar a tela…") que **fecha com um toque** (✕), porque ele cobre parte da letra.
-- **Tablet em retrato e celular:** o controle de tom vai para uma **segunda linha** abaixo do cabeçalho, para o título não ser cortado. O tom fica no cabeçalho só a partir de 1024px.
+- **Tablet em retrato e celular:** o controle de tom vai para uma **segunda linha** abaixo do cabeçalho, para o título não ser cortado. O tom fica no cabeçalho só a partir de 1024px. Quando os controles somem, a linha fica transparente, sem sair do lugar, para a letra não pular.
 - **Controles**: somem após 4s sem interação (sobra só a barra inferior em 40% de opacidade); um toque os traz de volta.
 - ✕ sai com confirmação apenas se a missa não terminou.
 - **Offline** (implementado em 24/11/2026): ao abrir, a página, os scripts e o índice de cantos ficam em cache (Service Worker). Sem conexão, aparece no canto superior esquerdo, abaixo do cabeçalho, a pílula "Sem internet · disponível offline ✓" (ou só "Sem internet", se ainda não deu tempo de guardar), no fundo `ui` da paleta.

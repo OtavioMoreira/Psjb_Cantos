@@ -382,9 +382,11 @@ export function MassMode() {
             </button>
           </header>
 
-          {/* Tom no retrato/celular */}
+          {/* Tom no retrato/celular. Some como o cabeçalho (só fica transparente): com hidden, a letra
+              pulava ~45 px a cada toque que trazia os controles de volta. */}
           {tomKey && step && (
-            <div className={`flex items-center justify-center gap-2 border-b py-1 lg:hidden ${controls ? "" : "hidden"}`} style={{ borderColor: pal.line }}>
+            <div
+              className={`flex items-center justify-center gap-2 border-b py-1 transition-opacity duration-300 lg:hidden ${controls ? "opacity-100" : "pointer-events-none opacity-0"}`} style={{ borderColor: pal.line }}>
               <button aria-label="Descer meio tom" onClick={() => setTranspose(-1)} className={btn}>
                 <Minus size={20} />
               </button>
