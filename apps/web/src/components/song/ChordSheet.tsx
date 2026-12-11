@@ -28,8 +28,7 @@ export function ChordSheet({
   const blocks = useMemo(() => toBlocks(lyrics), [lyrics]);
   const t = (c: string) => transposeChord(c, transpose, preferFlats);
   const { handlers, popover } = useChordPopover();
-  const diagrams = !plain;
-  const row = (text: string) => (diagrams ? <ChordRow text={text} /> : text);
+  const row = (text: string) => <ChordRow text={text} />;
 
   if (!lyrics.trim()) {
     return <p className="text-ink-muted">Letra ainda não cadastrada para este canto.</p>;
@@ -71,7 +70,7 @@ export function ChordSheet({
       className={`chord-flash font-mono ${className}`}
       style={{ fontSize, lineHeight: 1.35 }}
       aria-label="Letra com cifra"
-      {...(diagrams ? handlers : {})}
+      {...handlers}
     >
       {popover}
       {blocks.map((b, i) => {

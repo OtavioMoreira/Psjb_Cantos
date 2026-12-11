@@ -184,7 +184,7 @@ function ChordPopover({ anchor, onEnter, onLeave, onClose }: { anchor: Anchor; o
       onPointerEnter={onEnter}
       onPointerLeave={(e) => e.pointerType === "mouse" && onLeave()}
       style={{ left: pos?.left ?? -9999, top: pos?.top ?? -9999, width: CARD_W }}
-      className="fixed z-50 flex flex-col items-center rounded-2xl border border-border bg-surface px-3 pb-2 pt-3 font-sans shadow-xl"
+      className="fixed z-[80] flex flex-col items-center rounded-2xl border border-border bg-surface px-3 pb-2 pt-3 font-sans shadow-xl"
     >
       <p className="font-mono text-xl font-bold text-primary">{anchor.name}</p>
       {v ? (
