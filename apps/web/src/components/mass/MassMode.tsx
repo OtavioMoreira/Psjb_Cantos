@@ -321,18 +321,6 @@ export function MassMode() {
   );
 
   const playing = autoScroll && canScroll && !done;
-  const playButton = !done && canScroll && (
-    <button
-      aria-label={playing ? "Pausar a rolagem automática" : "Rolar a letra automaticamente"}
-      aria-pressed={playing}
-      title={playing ? "Pausar" : "Rolar sozinho"}
-      onClick={() => setAutoScroll((v) => !v)}
-      className="grid h-14 w-14 shrink-0 place-items-center rounded-full transition active:scale-95"
-      style={playing ? { background: pal.soft, color: pal.chord } : undefined}
-    >
-      {playing ? <Pause size={22} /> : <Play size={22} />}
-    </button>
-  );
   const setScrollLevel = (delta: number) =>
     setPrefs({ massScrollSpeed: Math.min(SCROLL_SPEEDS.length, Math.max(1, scrollLevel + delta)) });
 
@@ -436,7 +424,6 @@ export function MassMode() {
             )}
             {/* No celular, o botão fica no rodapé (não cabe no cabeçalho em 360 px). */}
             {audioButton && <span className="hidden sm:contents">{audioButton}</span>}
-            {playButton && <span className="hidden sm:contents">{playButton}</span>}
             {!done && scoreUrl && (
               <button
                 aria-label={preferScore ? "Mostrar a letra" : "Mostrar a partitura"}
@@ -589,7 +576,6 @@ export function MassMode() {
           </span>
         </button>
         {audioButton && <span className="contents sm:hidden">{audioButton}</span>}
-        {playButton && <span className="contents sm:hidden">{playButton}</span>}
         <div className="hidden flex-1 items-center justify-center gap-0.5 sm:flex" aria-hidden>
           {steps.map((_, i) => (
             <button key={i} tabIndex={-1} onClick={() => go(i)} className="grid h-8 min-w-6 place-items-center">
@@ -626,11 +612,11 @@ export function MassMode() {
         </p>
       )}
 
-      {/* Velocidade da rolagem: aparece com os controles enquanto rola */}
-      {playing && controls && (
+      {/* Rolagem automática: ▶/⏸ e velocidade juntos, com os controles, quando a letra passa da tela */}
+      {!done && canScroll && controls && (
         <div
           role="group"
-          aria-label="Velocidade da rolagem"
+          aria-label="Rolagem automática"
           className={`absolute left-1/2 z-20 flex -translate-x-1/2 items-center gap-1 rounded-full px-1 shadow-raised ${
             wakeLockOk === false && !wakeDismissed ? "bottom-[148px]" : "bottom-[84px]"
           }`}
@@ -639,9 +625,23 @@ export function MassMode() {
           <button aria-label="Rolar mais devagar" onClick={() => setScrollLevel(-1)} disabled={scrollLevel <= 1} className={`${btn} disabled:opacity-30`}>
             <Minus size={20} />
           </button>
-          <span className="min-w-[6.5rem] text-center text-sm font-semibold" aria-live="polite">
-            Velocidade {scrollLevel}
-          </span>
+          <button
+            aria-label={playing ? "Pausar a rolagem automática" : "Rolar a letra automaticamente"}
+            aria-pressed={playing}
+            onClick={() => setAutoScroll((v) => !v)}
+            className="flex h-14 items-center gap-2 rounded-full px-4 transition active:scale-95"
+            style={playing ? { background: pal.soft, color: pal.chord } : undefined}
+          >
+            {playing ? <Pause size={22} /> : <Play size={22} />}
+            <span className="text-left leading-tight">
+              <span className="block text-xs font-semibold uppercase tracking-[0.1em]" style={{ color: pal.muted }}>
+                {playing ? "Rolando" : "Rolar"}
+              </span>
+              <span className="block text-sm font-semibold" aria-live="polite">
+                Velocidade {scrollLevel}
+              </span>
+            </span>
+          </button>
           <button aria-label="Rolar mais rápido" onClick={() => setScrollLevel(1)} disabled={scrollLevel >= SCROLL_SPEEDS.length} className={`${btn} disabled:opacity-30`}>
             <Plus size={20} />
           </button>
