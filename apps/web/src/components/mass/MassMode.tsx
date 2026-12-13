@@ -15,6 +15,7 @@ import { Cross } from "@/components/ui/Ornament";
 import { massEditUrl } from "@/lib/routes";
 import { useOffline, useOfflineReady } from "@/lib/offline";
 import { PdfScore } from "@/components/mass/PdfScore";
+import { AUTO_SCROLL_DEFAULT, AUTO_SCROLL_FACTORS, autoScrollSpeed, clampScrollLevel } from "@/lib/autoScroll";
 
 // Paletas próprias de alto contraste (ux.md §2.1)
 const PALETTES = {
@@ -26,8 +27,6 @@ const PALETTES = {
 // Salmo e Aclamação vêm da diocese com a melodia na partitura: nesses momentos, o PDF aparece no lugar da letra.
 const SCORE_MOMENTS = new Set<string>(["salmo", "aclamacao"]);
 
-// Rolagem automática: px/s de cada nível com a letra em 24 px (escala com a fonte, para manter as linhas por segundo).
-const SCROLL_SPEEDS = [5, 7, 9, 12, 15, 19, 24, 30, 38];
 
 interface Step {
   slot: MassSlot;
@@ -98,8 +97,7 @@ export function MassMode() {
   const pal = PALETTES[prefs.massPalette];
   const fontSize = prefs.massFontSize;
   const showChords = prefs.massShowChords ?? true;
-  const scrollLevel = Math.min(SCROLL_SPEEDS.length, Math.max(1, prefs.massScrollSpeed ?? 3));
-  const scrollSpeed = (SCROLL_SPEEDS[scrollLevel - 1] * fontSize) / 24;
+  const scrollLevel = clampScrollLevel(prefs.massScrollLevel);
 
   const steps: Step[] = useMemo(
     () => (mass ? mass.slots.flatMap((slot) => slot.items.map((item) => ({ slot, item }))) : []),
@@ -176,12 +174,12 @@ export function MassMode() {
         setAutoScroll(false);
         return;
       }
-      pos = Math.min(max, pos + scrollSpeed * dt);
+      pos = Math.min(max, pos + autoScrollSpeed(max, scrollLevel) * dt);
       el.scrollTop = pos;
       frame = requestAnimationFrame(tick);
     });
     return () => cancelAnimationFrame(frame);
-  }, [autoScroll, scrollSpeed]);
+  }, [autoScroll, scrollLevel]);
 
   // Teclado e pedal Bluetooth (envia setas / PageUp / PageDown).
   useEffect(() => {
@@ -322,7 +320,7 @@ export function MassMode() {
 
   const playing = autoScroll && canScroll && !done;
   const setScrollLevel = (delta: number) =>
-    setPrefs({ massScrollSpeed: Math.min(SCROLL_SPEEDS.length, Math.max(1, scrollLevel + delta)) });
+    setPrefs({ massScrollLevel: clampScrollLevel(scrollLevel + delta) });
 
   const prev = steps[index - 1];
   const next = steps[index + 1];
@@ -636,13 +634,14 @@ export function MassMode() {
             <span className="text-left leading-tight">
               <span className="block text-xs font-semibold uppercase tracking-[0.1em]" style={{ color: pal.muted }}>
                 {playing ? "Rolando" : "Rolar"}
+                {scrollLevel === AUTO_SCROLL_DEFAULT && " · padrão"}
               </span>
               <span className="block text-sm font-semibold" aria-live="polite">
                 Velocidade {scrollLevel}
               </span>
             </span>
           </button>
-          <button aria-label="Rolar mais rápido" onClick={() => setScrollLevel(1)} disabled={scrollLevel >= SCROLL_SPEEDS.length} className={`${btn} disabled:opacity-30`}>
+          <button aria-label="Rolar mais rápido" onClick={() => setScrollLevel(1)} disabled={scrollLevel >= AUTO_SCROLL_FACTORS.length} className={`${btn} disabled:opacity-30`}>
             <Plus size={20} />
           </button>
         </div>
