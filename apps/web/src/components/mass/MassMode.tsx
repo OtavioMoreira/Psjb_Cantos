@@ -3,7 +3,7 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import Link from "next/link";
 import { useRouter, useSearchParams } from "next/navigation";
-import { ChevronLeft, ChevronRight, Expand, FileMusic, Guitar, Headphones, List, Minus, Moon, Plus, Shrink, SlidersHorizontal, Sun, SunDim, Type, X } from "lucide-react";
+import { ChevronLeft, ChevronRight, Expand, FileMusic, Guitar, Headphones, List, MicVocal, Minus, Moon, Pause, Play, Plus, Shrink, SlidersHorizontal, Sun, SunDim, X } from "lucide-react";
 import type { MassItem, MassSlot } from "@/lib/types";
 import { saveMass, setPrefs, useCanEditMass, usePrefs, useMasses } from "@/lib/store";
 import { useHydrated } from "@/lib/hooks";
@@ -25,6 +25,9 @@ const PALETTES = {
 
 // Salmo e Aclamação vêm da diocese com a melodia na partitura: nesses momentos, o PDF aparece no lugar da letra.
 const SCORE_MOMENTS = new Set<string>(["salmo", "aclamacao"]);
+
+// Rolagem automática: px/s de cada nível com a letra em 24 px (escala com a fonte, para manter as linhas por segundo).
+const SCROLL_SPEEDS = [5, 7, 9, 12, 15, 19, 24, 30, 38];
 
 interface Step {
   slot: MassSlot;
@@ -84,6 +87,9 @@ export function MassMode() {
     return () => ro.disconnect();
   }, []);
   const hideTimer = useRef<ReturnType<typeof setTimeout>>(undefined);
+  // Rolagem automática: o botão ▶ só aparece se a letra passar da tela.
+  const [autoScroll, setAutoScroll] = useState(false);
+  const [canScroll, setCanScroll] = useState(false);
 
   // Guarda esta missa para abrir sem internet (página, scripts e índice de cantos; as missas já estão no aparelho).
   const offlineReady = useOfflineReady(Boolean(mass && songs));
@@ -92,6 +98,8 @@ export function MassMode() {
   const pal = PALETTES[prefs.massPalette];
   const fontSize = prefs.massFontSize;
   const showChords = prefs.massShowChords ?? true;
+  const scrollLevel = Math.min(SCROLL_SPEEDS.length, Math.max(1, prefs.massScrollSpeed ?? 3));
+  const scrollSpeed = (SCROLL_SPEEDS[scrollLevel - 1] * fontSize) / 24;
 
   const steps: Step[] = useMemo(
     () => (mass ? mass.slots.flatMap((slot) => slot.items.map((item) => ({ slot, item }))) : []),
@@ -130,6 +138,7 @@ export function MassMode() {
       setIndex(i);
       setVisited((v) => new Set(v).add(i));
       setDrawer(false);
+      setAutoScroll(false);
       poke();
       scroller.current?.scrollTo({ top: 0 });
     },
@@ -141,6 +150,39 @@ export function MassMode() {
     return () => clearTimeout(hideTimer.current);
   }, []);
 
+  // Tem barra de rolagem? (muda com a fonte, a cifra, o giro da tela e a partitura carregando)
+  useEffect(() => {
+    const el = scroller.current;
+    if (!el) return;
+    const check = () => setCanScroll(el.scrollHeight - el.clientHeight > 8);
+    const ro = new ResizeObserver(check);
+    ro.observe(el);
+    if (el.firstElementChild) ro.observe(el.firstElementChild);
+    return () => ro.disconnect();
+  }, [song, index, done, showScore, showChords, fontSize]);
+
+  // Rolagem automática: desce aos poucos, a cada quadro. Se a pessoa rolar com o dedo, continua de onde ela deixou.
+  useEffect(() => {
+    const el = scroller.current;
+    if (!autoScroll || !el) return;
+    let pos = el.scrollTop;
+    let last = performance.now();
+    let frame = requestAnimationFrame(function tick(now) {
+      const dt = Math.min(0.1, (now - last) / 1000);
+      last = now;
+      if (Math.abs(el.scrollTop - pos) > 2) pos = el.scrollTop;
+      const max = el.scrollHeight - el.clientHeight;
+      if (pos >= max - 1) {
+        setAutoScroll(false);
+        return;
+      }
+      pos = Math.min(max, pos + scrollSpeed * dt);
+      el.scrollTop = pos;
+      frame = requestAnimationFrame(tick);
+    });
+    return () => cancelAnimationFrame(frame);
+  }, [autoScroll, scrollSpeed]);
+
   // Teclado e pedal Bluetooth (envia setas / PageUp / PageDown).
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
@@ -151,6 +193,7 @@ export function MassMode() {
         scroller.current?.scrollBy({ top: scroller.current.clientHeight * 0.85, behavior: "smooth" });
       } else if (e.key === "ArrowUp") scroller.current?.scrollBy({ top: -scroller.current.clientHeight * 0.85, behavior: "smooth" });
       else if (e.key === "Escape") setDrawer(false);
+      else if (e.key === "p" || e.key === "P") setAutoScroll((v) => !v);
       poke();
     };
     window.addEventListener("keydown", onKey);
@@ -277,6 +320,22 @@ export function MassMode() {
     </button>
   );
 
+  const playing = autoScroll && canScroll && !done;
+  const playButton = !done && canScroll && (
+    <button
+      aria-label={playing ? "Pausar a rolagem automática" : "Rolar a letra automaticamente"}
+      aria-pressed={playing}
+      title={playing ? "Pausar" : "Rolar sozinho"}
+      onClick={() => setAutoScroll((v) => !v)}
+      className="grid h-14 w-14 shrink-0 place-items-center rounded-full transition active:scale-95"
+      style={playing ? { background: pal.soft, color: pal.chord } : undefined}
+    >
+      {playing ? <Pause size={22} /> : <Play size={22} />}
+    </button>
+  );
+  const setScrollLevel = (delta: number) =>
+    setPrefs({ massScrollSpeed: Math.min(SCROLL_SPEEDS.length, Math.max(1, scrollLevel + delta)) });
+
   const prev = steps[index - 1];
   const next = steps[index + 1];
   const btn = "grid h-14 w-14 place-items-center rounded-full transition active:scale-95";
@@ -295,7 +354,7 @@ export function MassMode() {
         onClick={() => setPrefs({ massShowChords: !showChords })}
         className={btn}
       >
-        {showChords ? <Type size={22} /> : <Guitar size={22} />}
+        {showChords ? <MicVocal size={22} /> : <Guitar size={22} />}
       </button>
       <button aria-label={`Paleta: ${pal.label}. Trocar`} onClick={cyclePalette} className={btn}>
         <pal.Icon size={22} />
@@ -377,6 +436,7 @@ export function MassMode() {
             )}
             {/* No celular, o botão fica no rodapé (não cabe no cabeçalho em 360 px). */}
             {audioButton && <span className="hidden sm:contents">{audioButton}</span>}
+            {playButton && <span className="hidden sm:contents">{playButton}</span>}
             {!done && scoreUrl && (
               <button
                 aria-label={preferScore ? "Mostrar a letra" : "Mostrar a partitura"}
@@ -529,6 +589,7 @@ export function MassMode() {
           </span>
         </button>
         {audioButton && <span className="contents sm:hidden">{audioButton}</span>}
+        {playButton && <span className="contents sm:hidden">{playButton}</span>}
         <div className="hidden flex-1 items-center justify-center gap-0.5 sm:flex" aria-hidden>
           {steps.map((_, i) => (
             <button key={i} tabIndex={-1} onClick={() => go(i)} className="grid h-8 min-w-6 place-items-center">
@@ -563,6 +624,28 @@ export function MassMode() {
         >
           {offlineReady === "pronto" ? "Sem internet · disponível offline ✓" : "Sem internet"}
         </p>
+      )}
+
+      {/* Velocidade da rolagem: aparece com os controles enquanto rola */}
+      {playing && controls && (
+        <div
+          role="group"
+          aria-label="Velocidade da rolagem"
+          className={`absolute left-1/2 z-20 flex -translate-x-1/2 items-center gap-1 rounded-full px-1 shadow-raised ${
+            wakeLockOk === false && !wakeDismissed ? "bottom-[148px]" : "bottom-[84px]"
+          }`}
+          style={{ background: pal.ui, color: pal.ink }}
+        >
+          <button aria-label="Rolar mais devagar" onClick={() => setScrollLevel(-1)} disabled={scrollLevel <= 1} className={`${btn} disabled:opacity-30`}>
+            <Minus size={20} />
+          </button>
+          <span className="min-w-[6.5rem] text-center text-sm font-semibold" aria-live="polite">
+            Velocidade {scrollLevel}
+          </span>
+          <button aria-label="Rolar mais rápido" onClick={() => setScrollLevel(1)} disabled={scrollLevel >= SCROLL_SPEEDS.length} className={`${btn} disabled:opacity-30`}>
+            <Plus size={20} />
+          </button>
+        </div>
       )}
 
       {wakeLockOk === false && controls && !wakeDismissed && (

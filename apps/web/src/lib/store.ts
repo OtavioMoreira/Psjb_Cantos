@@ -495,6 +495,8 @@ export interface Prefs {
   massPalette: "dia" | "noite" | "sepia";
   /** Modo Missa: false = só a letra (para quem canta). */
   massShowChords: boolean;
+  /** Modo Missa: velocidade da rolagem automática (1 a 9; ler com fallback, campo novo). */
+  massScrollSpeed: number;
 }
 
 const prefsStore = createStore<Prefs>("psjb:prefs", {
@@ -504,6 +506,7 @@ const prefsStore = createStore<Prefs>("psjb:prefs", {
   theme: "light",
   massPalette: "dia",
   massShowChords: true,
+  massScrollSpeed: 3,
 });
 export const usePrefs = prefsStore.useValue;
 export function setPrefs(patch: Partial<Prefs>) {

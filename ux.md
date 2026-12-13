@@ -563,7 +563,7 @@ Comportamento:
 ### 4.9 Modo Missa (`/missa?id=`): modo de apresentação, foco em tablet
 **Objetivo: bem objetivo.** Tela cheia, **letra preta no fundo branco, refrão em negrito**, sem capitular nem cores de destaque na letra (o número da estrofe é só negrito). O título completo do canto aparece em destaque no topo da letra (sans 1,2× o tamanho da letra), com Nº e autor em cinza logo abaixo.
 - **Tela cheia:** entra sozinha no primeiro toque ou tecla (o navegador exige um gesto); se a pessoa sair, não força de novo. No **iPhone**, que não tem tela cheia pelo navegador, e como reforço no iPad, o site é **instalado na tela de início** (manifest `display: fullscreen`, ícone da torre da Catedral).
-- **Cifra / Só letra:** botão na barra superior (ícone T ↔ violão), lembrado no aparelho. Em "Só letra", o texto fica corrido em Inter, com espaçamento compacto entre estrofes, e o controle de tom some.
+- **Cifra / Só letra:** botão na barra superior (ícone microfone ↔ violão; desde 13/12/2026 o microfone, "para quem canta", substitui o T), lembrado no aparelho. Em "Só letra", o texto fica corrido em Inter, com espaçamento compacto entre estrofes, e o controle de tom some.
 - Sem header do site, Wake Lock ativo, paleta do Modo Missa.
 
 **Paisagem (≥ 1024×768)**
@@ -616,6 +616,7 @@ Comportamento:
 - **Offline** (implementado em 24/11/2026): ao abrir, a página, os scripts e o índice de cantos ficam em cache (Service Worker). Sem conexão, aparece no canto superior esquerdo, abaixo do cabeçalho, a pílula "Sem internet · disponível offline ✓" (ou só "Sem internet", se ainda não deu tempo de guardar), no fundo `ui` da paleta.
 - Todos os alvos têm no mínimo 56×56px e espaçamento mínimo de 12px entre eles.
 - **🎧 Áudio:** só aparece quando o canto tem MP3 (no cabeçalho do tablet em diante; no celular, no rodapé, entre Anterior e Próximo, porque o cabeçalho não comporta mais um botão em 360 px). Abre uma barra abaixo do cabeçalho, no fundo `ui` da paleta, com o player e as velocidades 0,75× · 1× · 1,25× (a ativa em `soft`/`chord`). A barra não some com os controles e segue aberta ao trocar de canto.
+- **▶ Rolagem automática (13/12/2026):** só aparece quando a letra (ou a partitura) passa da tela. No cabeçalho do tablet em diante; no celular, no rodapé, ao lado do 🎧. Tocar faz a letra descer devagar e contínua (o botão vira ⏸ em `soft`/`chord`); enquanto rola e com os controles à mostra, uma pílula "[−] Velocidade N [+]" (níveis 1 a 9, lembrado no aparelho) fica acima do rodapé. Rolar com o dedo não para: continua de onde a pessoa deixou. Para sozinha no fim da letra e ao trocar de canto. Tecla P liga/desliga.
 - **🎼 Partitura (Salmo e Aclamação):** quando o canto desses momentos tem PDF da partitura, a área da letra mostra as páginas do PDF na largura da tela (abaixo do título, no lugar da cifra), com um bloco pulsando enquanto carrega. O botão de partitura no cabeçalho (ativo em `soft`/`chord`) volta para a letra. Tom (−/+) aparece se o PDF tiver acordes em texto: troca só os acordes, desenhados por cima no estilo do PDF (serifa, ♯/♭ e extensão sobrescritos); a pauta não muda. PDF sem acordes em texto: sem tom. Noite: partitura invertida; Sépia: amarelada. Se não abrir, a letra aparece com "Não conseguimos abrir a partitura agora." em `muted`.
 
 ### 4.10 PDF da missa (modal "Baixar missa em PDF")
