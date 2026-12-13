@@ -632,7 +632,7 @@ export function MassMode() {
           >
             {playing ? <Pause size={22} /> : <Play size={22} />}
             <span className="text-left leading-tight">
-              <span className="block text-xs font-semibold uppercase tracking-[0.1em]" style={{ color: pal.muted }}>
+              <span className="block whitespace-nowrap text-xs font-semibold uppercase tracking-[0.1em]" style={{ color: pal.muted }}>
                 {playing ? "Rolando" : "Rolar"}
                 {scrollLevel === AUTO_SCROLL_DEFAULT && " · padrão"}
               </span>
