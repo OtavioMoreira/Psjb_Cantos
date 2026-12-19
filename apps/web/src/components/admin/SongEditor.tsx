@@ -13,6 +13,8 @@ import { Modal } from "@/components/ui/Modal";
 import { toast } from "@/components/ui/Toast";
 import { AdminTitle } from "./AdminShell";
 import { songEditUrl } from "./SongsAdmin";
+import { LyricsEditor } from "./LyricsEditor";
+import { StyledText } from "@/components/song/ChordSheet";
 
 export const GROUP_LABEL: Record<FlagGroup, string> = { momento: "Momento da missa", tempo: "Tempo litúrgico", ano: "Ano litúrgico", tema: "Tema", outro: "Outras" };
 const GROUPS = Object.keys(GROUP_LABEL) as FlagGroup[];
@@ -139,19 +141,14 @@ export function SongEditor({ id }: { id: number | null }) {
               </div>
             </div>
             <p className="mt-1 text-sm text-ink-muted">
-              Acordes na linha de cima da letra. O refrão vai entre <code className="font-mono">**…**</code> e aparece em negrito.
+              Acordes na linha de cima da letra. Use <b>negrito</b>, <i>itálico</i> e <u>sublinhado</u> na letra; a linha toda em negrito é o
+              refrão. A formatação aparece como <code className="font-mono">**…**</code>, <code className="font-mono">*…*</code> e{" "}
+              <code className="font-mono">__…__</code>, que não contam na posição dos acordes: confira o alinhamento em &quot;Ver&quot;.
             </p>
             {preview ? (
               <SheetPreview lyrics={form.lyrics} />
             ) : (
-              <textarea
-                aria-label="Letra e cifra"
-                value={form.lyrics}
-                onChange={(e) => set("lyrics", e.target.value)}
-                rows={18}
-                spellCheck={false}
-                className="mt-3 w-full rounded-[8px] border border-border bg-surface p-3 font-mono text-sm leading-6 outline-none focus:border-primary focus:ring-2 focus:ring-gold/40"
-              />
+              <LyricsEditor value={form.lyrics} onChange={(v) => set("lyrics", v)} />
             )}
             {errors.lyrics && <p className="mt-1 text-sm text-danger">{errors.lyrics}</p>}
           </section>
@@ -246,7 +243,7 @@ export function SongEditor({ id }: { id: number | null }) {
   );
 }
 
-/** Pré-visualização simples: acordes em cor, refrão em negrito (a mesma leitura do site). */
+/** Pré-visualização simples: acordes em cor, letra com a formatação (a mesma leitura do site). */
 function SheetPreview({ lyrics }: { lyrics: string }) {
   if (!lyrics.trim()) return <p className="mt-3 rounded-[8px] bg-surface-2 p-6 text-center text-sm text-ink-muted">Nada para mostrar ainda.</p>;
   return (
@@ -259,8 +256,8 @@ function SheetPreview({ lyrics }: { lyrics: string }) {
             {l.text}
           </div>
         ) : (
-          <div key={i} className={`whitespace-pre ${l.chorus ? "font-bold" : ""}`}>
-            {l.text}
+          <div key={i} className="whitespace-pre">
+            <StyledText text={l.text} marks={l.marks} />
           </div>
         ),
       )}

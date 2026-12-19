@@ -4,6 +4,7 @@ import { Fragment, useMemo } from "react";
 import { isChordToken, transposeChord, transposeLine } from "@/lib/chords";
 import { useChordPopover } from "./ChordDiagram";
 import { chordRow, toBlocks } from "@/lib/sheet";
+import { BOLD, ITALIC, UNDERLINE, runs, trimStyled, type Styled } from "@/lib/inline";
 
 export function ChordSheet({
   lyrics,
@@ -36,17 +37,17 @@ export function ChordSheet({
 
   if (!showChords) {
     const text = blocks
-      .map((b) =>
+      .map((b): (Styled & { chorus?: boolean }) | null =>
         b.type === "pair"
-          ? { text: b.words.map((w) => w.text).join(""), chorus: b.chorus }
+          ? { text: b.words.map((w) => w.text).join(""), marks: b.words.flatMap((w) => w.marks), chorus: b.chorus }
           : b.type === "lyric"
-            ? { text: b.text, chorus: b.chorus }
+            ? b
             : b.type === "blank"
-              ? { text: "" }
+              ? { text: "", marks: [] }
               : null,
       )
-      .filter((l): l is { text: string; chorus?: boolean } => l !== null)
-      .map((l) => ({ ...l, text: l.text.trim() }));
+      .filter((l) => l !== null)
+      .map((l) => ({ ...trimStyled(l), chorus: l.chorus }));
     const first = text.findIndex((l) => l.text);
     const dropCap = "first-letter:float-left first-letter:mr-2 first-letter:font-sc first-letter:text-[3.4em] first-letter:leading-[0.8] first-letter:text-primary";
     return (
@@ -54,7 +55,7 @@ export function ChordSheet({
         {text.map((l, i) =>
           l.text ? (
             <p key={i} className={`${l.chorus ? "font-bold" : ""} ${i === first && !plain ? dropCap : ""}`}>
-              <Verse text={l.text} plain={plain} />
+              <StyledText text={l.text} marks={l.marks} plain={plain} verse />
             </p>
           ) : (
             <div key={i} className={plain ? "h-[0.5em]" : "h-[0.9em]"} />
@@ -84,7 +85,7 @@ export function ChordSheet({
         if (b.type === "lyric")
           return (
             <div key={i} className={`whitespace-pre-wrap ${b.chorus ? "font-bold" : ""}`}>
-              <Verse text={b.text} plain={plain} />
+              <StyledText text={b.text} marks={b.marks} plain={plain} verse />
             </div>
           );
         const hasChords = b.words.some((w) => w.chords.length);
@@ -97,7 +98,7 @@ export function ChordSheet({
                     {w.chords.length ? row(chordRow(w.chords, t)) : " "}
                   </span>
                 )}
-                <span className={b.chorus ? "font-bold" : undefined}>{k === 0 ? <Verse text={w.text} plain={plain} /> : w.text}</span>
+                <span className={b.chorus ? "font-bold" : undefined}><StyledText text={w.text} marks={w.marks} plain={plain} verse={k === 0} /></span>
               </span>
             ))}
           </div>
@@ -130,15 +131,35 @@ function ChordRow({ text }: { text: string }) {
   );
 }
 
-/** Destaca o número da estrofe ("1.", "2.") */
-function Verse({ text, plain = false }: { text: string; plain?: boolean }) {
-  const m = text.match(/^(\s*)(\d+\.)(.*)$/s);
-  if (!m) return <>{text}</>;
+const VERSE = 8;
+
+/**
+ * Letra com a formatação da linha (negrito, itálico, sublinhado) e, com `verse`,
+ * o número da estrofe ("1.", "2.") em destaque.
+ */
+export function StyledText({ text, marks, plain = false, verse = false }: Styled & { plain?: boolean; verse?: boolean }) {
+  let ms = marks;
+  const m = verse ? text.match(/^(\s*)(\d+\.)/) : null;
+  if (m) {
+    ms = [...marks];
+    for (let i = m[1].length; i < m[0].length; i++) ms[i] = (ms[i] ?? 0) | VERSE;
+  }
   return (
-    <Fragment>
-      {m[1]}
-      <strong className={plain ? undefined : "text-gold-ink"}>{m[2]}</strong>
-      {m[3]}
-    </Fragment>
+    <>
+      {runs(text, ms).map((r, i) => {
+        if (!r.mark) return <Fragment key={i}>{r.text}</Fragment>;
+        const cls = [
+          r.mark & (BOLD | VERSE) ? "font-bold" : "",
+          r.mark & VERSE && !plain ? "text-gold-ink" : "",
+          r.mark & ITALIC ? "italic" : "",
+          r.mark & UNDERLINE ? "underline decoration-1 underline-offset-[0.2em]" : "",
+        ];
+        return (
+          <span key={i} className={cls.filter(Boolean).join(" ")}>
+            {r.text}
+          </span>
+        );
+      })}
+    </>
   );
 }

@@ -3,6 +3,7 @@
 import type { Mass, Song } from "./types";
 import { keyLabel, transposeChord, transposeLine } from "./chords";
 import { chordRow, toBlocks, type Word } from "./sheet";
+import { BOLD, ITALIC, UNDERLINE, runs, trimStyled, type Styled } from "./inline";
 import { SEASON_STYLE, formatDateLong, formatNumber } from "./liturgy";
 
 export interface MassPdfOptions {
@@ -40,27 +41,39 @@ function slug(s: string) {
 
 /** Quebra um par acordes+letra em linhas de até `max` caracteres, só entre palavras. */
 function wrapPair(words: Word[], max: number, t: (c: string) => string) {
-  const lines: { chords: string; lyric: string }[] = [];
+  const lines: { chords: string; lyric: Styled }[] = [];
   let chords = "";
   let lyric = "";
+  let marks: number[] = [];
   const flush = () => {
-    if (lyric.trim() || chords.trim()) lines.push({ chords: chords.trimEnd(), lyric: lyric.trimEnd() });
+    const end = lyric.trimEnd().length;
+    if (lyric.trim() || chords.trim()) lines.push({ chords: chords.trimEnd(), lyric: { text: lyric.slice(0, end), marks: marks.slice(0, end) } });
     chords = "";
     lyric = "";
+    marks = [];
   };
   for (const w of words) {
     const row = chordRow(w.chords, t);
     // A "coluna" da palavra tem a largura do maior entre texto e acordes (igual à tela).
     let text = w.text;
-    if (row.length >= text.trimEnd().length && row) text = text.trimEnd().padEnd(row.length + 1, " ");
+    let ms = w.marks;
+    if (row.length >= text.trimEnd().length && row) {
+      text = text.trimEnd().padEnd(row.length + 1, " ");
+      ms = [...ms.slice(0, w.text.trimEnd().length)];
+      while (ms.length < text.length) ms.push(0);
+    }
     if (lyric.length && lyric.trimEnd().length + text.trimEnd().length > max) flush();
     const at = lyric.length;
     if (row) chords = chords.padEnd(chords.length ? Math.max(at, chords.length + 1) : at, " ") + row;
     lyric += text;
+    marks.push(...ms);
   }
   flush();
   return lines;
 }
+
+const FONT_STYLE = ["normal", "bold", "italic", "bolditalic"] as const;
+const styleOf = (mark: number) => FONT_STYLE[(mark & BOLD ? 1 : 0) + (mark & ITALIC ? 2 : 0)];
 
 export async function generateMassPdf(mass: Mass, songsById: Map<number, Song>, opts: MassPdfOptions) {
   const { jsPDF } = await import("jspdf");
@@ -73,6 +86,40 @@ export async function generateMassPdf(mass: Mass, songsById: Map<number, Song>, 
   let y = PAGE.top;
 
   const color = (c: readonly number[]) => doc.setTextColor(c[0], c[1], c[2]);
+
+  // Letra com a formatação de cada trecho (negrito, itálico, sublinhado).
+  const measure = (family: string, s: Styled) =>
+    runs(s.text, s.marks).reduce((w, r) => w + doc.setFont(family, styleOf(r.mark)).getTextWidth(clean(r.text)), 0);
+  const drawStyled = (family: string, s: Styled, x: number, yy: number) => {
+    for (const r of runs(s.text, s.marks)) {
+      const text = clean(r.text);
+      doc.setFont(family, styleOf(r.mark));
+      const w = doc.getTextWidth(text);
+      doc.text(text, x, yy);
+      if (r.mark & UNDERLINE && text.trim()) {
+        doc.setDrawColor(COLOR.ink[0], COLOR.ink[1], COLOR.ink[2]).setLineWidth(0.2).line(x, yy + 0.7, x + w, yy + 0.7);
+      }
+      x += w;
+    }
+  };
+  /** Quebra só entre palavras, medindo cada trecho na fonte em que vai sair. */
+  const wrapStyled = (family: string, s: Styled, max: number): Styled[] => {
+    // Só o fim é aparado: o recuo do começo da linha fica (alinha com os acordes).
+    const endTrim = (x: Styled) => ({ text: x.text.trimEnd(), marks: x.marks.slice(0, x.text.trimEnd().length) });
+    const lines: Styled[] = [];
+    let cur: Styled = { text: "", marks: [] };
+    for (const m of s.text.matchAll(/\S*\s*/g)) {
+      if (!m[0]) continue;
+      const word = { text: m[0], marks: s.marks.slice(m.index!, m.index! + m[0].length) };
+      const next = { text: cur.text + word.text, marks: [...cur.marks, ...word.marks] };
+      if (cur.text.trim() && measure(family, endTrim(next)) > max) {
+        lines.push(endTrim(cur));
+        cur = { text: word.text.trimStart(), marks: word.marks.slice(word.text.length - word.text.trimStart().length) };
+      } else cur = next;
+    }
+    if (cur.text.trim()) lines.push(endTrim(cur));
+    return lines;
+  };
   const ensure = (h: number) => {
     if (y + h > PAGE.h - PAGE.bottom) {
       doc.addPage();
@@ -191,12 +238,12 @@ export async function generateMassPdf(mass: Mass, songsById: Map<number, Song>, 
       }
       if (!opts.chords) {
         if (b.type === "chords") continue;
-        const text = b.type === "pair" ? b.words.map((w) => w.text).join("").trim() : b.text.trim();
-        doc.setFont("helvetica", b.chorus ? "bold" : "normal").setFontSize(size + 1);
-        for (const l of doc.splitTextToSize(clean(text), width)) {
+        const text: Styled = b.type === "pair" ? { text: b.words.map((w) => w.text).join(""), marks: b.words.flatMap((w) => w.marks) } : b;
+        doc.setFontSize(size + 1);
+        for (const l of wrapStyled("helvetica", trimStyled(text), width)) {
           ensure(lineH);
           color(COLOR.ink);
-          doc.text(l, PAGE.margin, y);
+          drawStyled("helvetica", l, PAGE.margin, y);
           y += lineH * 1.05;
         }
         continue;
@@ -214,11 +261,10 @@ export async function generateMassPdf(mass: Mass, songsById: Map<number, Song>, 
         continue;
       }
       if (b.type === "lyric") {
-        doc.setFont("courier", b.chorus ? "bold" : "normal");
-        for (const l of doc.splitTextToSize(clean(b.text), width)) {
+        for (const l of wrapStyled("courier", b, width)) {
           ensure(lineH);
           color(COLOR.ink);
-          doc.text(l, PAGE.margin, y);
+          drawStyled("courier", l, PAGE.margin, y);
           y += lineH;
         }
         continue;
@@ -232,9 +278,8 @@ export async function generateMassPdf(mass: Mass, songsById: Map<number, Song>, 
           doc.text(clean(l.chords), PAGE.margin, y);
           y += lineH;
         }
-        doc.setFont("courier", b.chorus ? "bold" : "normal");
         color(COLOR.ink);
-        doc.text(clean(l.lyric), PAGE.margin, y);
+        drawStyled("courier", l.lyric, PAGE.margin, y);
         y += lineH * 1.15;
       }
     }

@@ -39,7 +39,7 @@ apps/web  (Next.js 16)  ── /api/* (rewrite, mesmo domínio) ──▶  apps/
 | Admin › Auditoria (24/11) | Quem fez o quê na administração, filtro por tipo, 50 por vez | ✅ |
 | Termos e privacidade (24/11) | `/termos` e `/privacidade`, ligados no cadastro e no rodapé | — (páginas estáticas) |
 | Desafio "não sou um robô" (24/11) | Turnstile ou reCAPTCHA de verdade no cadastro, na recuperação e no login depois de 3 senhas erradas | ✅ **ligado em produção** (26/11/2026) |
-| Admin › Cantos (**novo**) | Lista com busca e "Mostrar mais"; editor com número, título, autor, tom, letra com pré-visualização, flags agrupadas, PDF da cifra, PDF da partitura, áudio, Audiomack, "Visível no repertório", excluir | ✅ |
+| Admin › Cantos (**novo**) | Lista com busca e "Mostrar mais"; editor com número, título, autor, tom, letra com pré-visualização e **negrito, itálico e sublinhado** (19/12), flags agrupadas, PDF da cifra, PDF da partitura, áudio, Audiomack, "Visível no repertório", excluir | ✅ |
 | Admin › Flags (**novo**) | Flags por grupo (momento, tempo, ano, tema, outras), criar, editar (nome, identificador, cor, ordem), excluir | ✅ |
 | Admin › Movimentos (**novo**) | Criar, renomear, excluir (bloqueado se houver pessoas) | ✅ |
 | Publicar no site | Botão nos admins de cantos e flags: gera o site de novo (Deploy Hook da Vercel); **destaque e "Há alterações não publicadas"** quando cantos ou flags mudaram (24/11) | ✅ |

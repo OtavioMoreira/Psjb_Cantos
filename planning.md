@@ -156,7 +156,7 @@ interface AuditLog {       // ações de admin
 - A letra é quebrada **por palavra**, cada acorde preso à sua sílaba, e a mesma regra serve para a tela e para o PDF (`lib/sheet.ts`).
 - **Refrão:** a linha de letra fica entre `**…**` e é exibida em negrito. Veio do `<strong>` do site antigo (linhas com 80% ou mais do texto em negrito).
 - Transposição por semitons; sustenidos ou bemóis seguem a preferência do perfil.
-- 🔜 Na Fase 4, o editor de cantos terá uma pré-visualização e um botão "marcar como refrão". A adoção de ChordPro foi descartada por enquanto, porque o formato atual já atende e evita reconverter o acervo.
+- ✅ O editor de cantos tem pré-visualização e botões de **negrito, itálico e sublinhado** (19/12/2026; `**…**`, `*…*`, `__…__` na letra, sem ocupar espaço na posição dos acordes); a linha toda em negrito é o refrão. A adoção de ChordPro foi descartada por enquanto, porque o formato atual já atende e evita reconverter o acervo.
 
 ### 3.4 Arquivos em `data/`
 ```

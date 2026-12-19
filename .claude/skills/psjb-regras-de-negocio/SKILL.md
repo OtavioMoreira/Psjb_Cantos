@@ -22,6 +22,11 @@ Estas são as regras combinadas com o cliente. As marcadas **(futuro)** dependem
 - **Refrão:** a linha de letra do refrão é marcada como `**texto**` no `songs.json` e sempre aparece **em negrito**, tanto na cifra quanto no "Só letra".
   - A marcação veio do negrito do site antigo: 518 dos 623 cantos têm refrão marcado; os demais não tinham negrito na origem. Conta como refrão a linha de letra com **todas as letras e números** em negrito (a pontuação final às vezes ficava fora). O recuo fica antes dos `**`, para alinhar com os acordes.
   - Os marcadores `**` nunca aparecem na tela nem entram na busca.
+- **Formatação da letra (19/12/2026):** dentro da linha de letra valem `**negrito**`, `*itálico*` e `__sublinhado__` (só texto: nada de imagens). O editor de cantos tem os botões **B, I, U** e os atalhos **Ctrl+B/I/U** (⌘ no Mac), que põem ou tiram o marcador na seleção (uma linha de cada vez; linhas de acordes e em branco ficam de fora; o Ctrl+Z desfaz).
+  - **Os marcadores não ocupam espaço:** o acorde se alinha pela letra sem eles (igual ao refrão), por isso no texto cru a linha formatada parece "andar"; o alinhamento certo aparece na aba "Ver".
+  - **Refrão** = linha com todas as letras e números em negrito (inteira ou em pedaços). Nos 623 cantos, o resultado é o mesmo da regra antiga (1.113 linhas de refrão).
+  - Marcador sem par fica como está: "* Senhor…" (marcador de lista, com espaço depois), "______" (espaço para preencher).
+  - Vale na página do canto (cifra e "Só letra"), no Modo Missa, na pré-visualização do editor e no PDF da missa. A busca ignora os marcadores. Lógica em `lib/inline.ts`.
 - **Recursos ausentes:** a aba correspondente fica desabilitada ("Partitura ainda não disponível").
 - **Repertório (14/10/2026):** `data/songs.json` traz **os 623 cantos do site antigo**, convertidos da tabela `audios` do banco legado por `db/postgres/importar_cantos.py`. As mídias apontam para os arquivos do site antigo (`https://cantos.psjb.org.br/uploads/...`).
   - Os 121 cantos extraídos antes (primeira página de 14 categorias) mantêm a classificação feita à mão; a letra passou a ser a do conversor, que corrige defeitos da extração antiga (cabeçalho dentro da letra, `<br>` virando linha em branco, linhas de acordes com `°` ou `7+` marcadas como refrão).
@@ -306,7 +311,7 @@ Os eixos:
 
 ## 12. Administração (só papel admin)
 - **`/painel/admin`** reúne Usuários, Cantos, Flags e Movimentos. Cantos, flags e movimentos só existem com a API; na demonstração, a tela avisa "Disponível na versão com servidor".
-- **Cantos:** o editor tem número, título, autor, tom, letra e cifra (com aba "Ver" para pré-visualizar acordes e refrão), flags por grupo, PDF da cifra, PDF da partitura, áudio (até 25 MB cada; acima de 4 MB, envio direto ao Blob), Audiomack e "Visível no repertório".
+- **Cantos:** o editor tem número, título, autor, tom, letra e cifra (com barra de negrito, itálico e sublinhado, e aba "Ver" para pré-visualizar acordes e formatação), flags por grupo, PDF da cifra, PDF da partitura, áudio (até 25 MB cada; acima de 4 MB, envio direto ao Blob), Audiomack e "Visível no repertório".
   - Os arquivos só podem ser enviados **depois de criar o canto**.
   - Excluir um canto que está em missa é recusado: a tela mostra o motivo e sugere ocultar.
 - **Publicar no site:** as páginas dos cantos são **estáticas** (rápidas e disponíveis no Modo Missa com internet ruim). Mudanças em cantos e flags só aparecem no site público depois de **"Publicar no site"**, que gera o site de novo em alguns minutos. A página de um canto já mostra o nome das flags novas; filtros e etiquetas das listas atualizam no build.

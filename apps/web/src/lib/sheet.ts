@@ -2,12 +2,12 @@
 import { parseSheet } from "./chords";
 
 export type Chord = { at: number; chord: string };
-export type Word = { text: string; chords: Chord[] };
+export type Word = { text: string; marks: number[]; chords: Chord[] };
 
 export type Block =
   | { type: "pair"; words: Word[]; chorus?: boolean }
   | { type: "chords"; text: string }
-  | { type: "lyric"; text: string; chorus?: boolean }
+  | { type: "lyric"; text: string; marks: number[]; chorus?: boolean }
   | { type: "blank" };
 
 /**
@@ -26,10 +26,10 @@ export function toBlocks(lyrics: string): Block[] {
       const words: Word[] = [];
       for (const m of next.text.matchAll(/\S*\s*/g)) {
         if (!m[0]) continue;
-        words.push({ text: m[0], chords: [] });
-        const w = words.at(-1)!;
         const s = m.index!;
         const e = s + m[0].length;
+        words.push({ text: m[0], marks: next.marks.slice(s, e), chords: [] });
+        const w = words.at(-1)!;
         w.chords = chords.filter((c) => c.at >= s && c.at < e).map((c) => ({ ...c, at: c.at - s }));
       }
       // Acordes além do fim da letra vão para a última palavra.

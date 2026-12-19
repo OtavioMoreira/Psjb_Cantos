@@ -96,7 +96,7 @@ Se `tsc` reclamar de `PageProps`/`LayoutProps`, rode `npx next typegen` em `apps
 - **Estado do localStorage:** use os hooks do `store.ts` (`useSyncExternalStore`). Para evitar divergência de hidratação, use `useHydrated()` antes de renderizar algo que dependa da sessão.
   - As chaves têm o prefixo `psjb:` (`session`, `users`, `masses`, `prefs`).
   - Todo campo novo em `Prefs` precisa de fallback ao ler, porque navegadores com dados antigos não têm o campo (ex.: `prefs.massShowChords ?? true`).
-- **Dados de cantos:** o refrão é a linha de letra entre `**…**` no `songs.json`. Nunca exibir os `**` e removê-los da busca (use `lyricsOnly`).
+- **Dados de cantos:** a letra aceita `**negrito**`, `*itálico*` e `__sublinhado__` (`lib/inline.ts`); a linha toda em negrito é o refrão. Os marcadores não ocupam espaço (os acordes se alinham pela letra sem eles), nunca aparecem na tela e saem da busca (use `lyricsOnly`).
 - **Bibliotecas pesadas** (como o jsPDF): sempre com `import()` dinâmico, para não pesar no carregamento inicial.
 - **Cores:** use os tokens de `globals.css` (`bg`, `surface`, `surface-2`, `border`, `ink`, `ink-muted`, `primary`, `gold`, `gold-ink`...) e nunca hex solto na UI. A exceção é o Modo Missa, que tem paletas próprias.
 - **Fontes:** Cormorant Garamond nos títulos, Inter na UI e JetBrains Mono na cifra. Números de canto usam `[font-variant-numeric:lining-nums]`.

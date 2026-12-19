@@ -72,7 +72,7 @@ describe("Refrão (**…**) e só letra", () => {
   it("parseSheet marca o refrão sem mostrar os **", () => {
     const lines = parseSheet(lyrics);
     expect(lines.map((l) => l.type)).toEqual(["chords", "lyric", "blank", "chords", "lyric"]);
-    expect(lines[1]).toEqual({ type: "lyric", text: "Vem, Senhor Jesus", chorus: true });
+    expect(lines[1]).toMatchObject({ type: "lyric", text: "Vem, Senhor Jesus", chorus: true });
     expect(JSON.stringify(lines)).not.toContain("**");
   });
 
