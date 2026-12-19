@@ -69,6 +69,23 @@ describe("toggleMark (botões do editor)", () => {
     expect(t(r.value, 0, r.value.length, "__").value).toBe(v);
   });
 
+  it("várias linhas: clicar de novo com a seleção que o botão deixou tira de todas", () => {
+    const v = "G     D\nVem, Senhor\n\n1. A feliz\n   do teu Natal";
+    const r = t(v, 0, v.length, "__");
+    expect(r.value).toBe("G     D\n__Vem, Senhor__\n\n__1. A feliz__\n   __do teu Natal__");
+    expect(t(r.value, r.start, r.end, "__").value).toBe(v);
+  });
+
+  it("formatar um trecho que já tem parte formatada junta tudo num par só", () => {
+    const v = "Vem, **Senhor** Jesus";
+    const r = t(v, 5, 21, "**");
+    expect(r.value).toBe("Vem, **Senhor Jesus**");
+    expect(r.value.slice(r.start, r.end)).toBe("Senhor Jesus");
+    expect(t("Vem, *Senhor* Jesus", 5, 19, "*").value).toBe("Vem, *Senhor Jesus*");
+    // Itálico por cima de um trecho com negrito não mexe no negrito.
+    expect(t("Vem, **Senhor** Jesus", 5, 21, "*").value).toBe("Vem, ***Senhor** Jesus*");
+  });
+
   it("sem seleção, insere o par com o cursor no meio", () => {
     expect(t("Vem ", 4, 4, "*")).toEqual({ value: "Vem **", start: 5, end: 5 });
   });

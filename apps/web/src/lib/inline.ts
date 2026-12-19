@@ -100,6 +100,13 @@ function hasMark(line: string, a: number, b: number, marker: Marker) {
   return marker === "**" ? before >= 2 && after >= 2 && before <= 3 && after <= 3 : (before === 1 || before === 3) && (after === 1 || after === 3);
 }
 
+/** Tira o marcador de dentro do trecho (ao formatar "**Senhor** Jesus" inteiro, fica "**Senhor Jesus**"). */
+function stripMarker(text: string, marker: Marker) {
+  if (marker === "__") return text.replace(/_+/g, (r) => (r.length === 2 ? "" : r));
+  const drop = marker.length;
+  return text.replace(/\*+/g, (r) => (marker === "**" ? (r.length === 2 || r.length === 3 ? "*".repeat(r.length - drop) : r) : r.length === 1 || r.length === 3 ? "*".repeat(r.length - drop) : r));
+}
+
 /**
  * Botão de formatação do editor: põe ou tira o marcador em volta da seleção.
  * Cada linha de letra recebe o seu par (a formatação não atravessa linhas); linhas de acordes e
@@ -123,25 +130,35 @@ export function toggleMark(value: string, start: number, end: number, marker: Ma
     while (a < b && /\s/.test(line[a])) a++;
     while (b > a && /\s/.test(line[b - 1])) b--;
     if (a >= b) return;
-    // Seleção que já inclui os marcadores ("**Vem**").
-    if (b - a > 2 * len && line.startsWith(marker, a) && line.slice(b - len, b) === marker && hasMark(line, a + len, b - len, marker)) {
-      a += len;
-      b -= len;
-    }
-    segs.push({ li, a, b, wrapped: hasMark(line, a, b, marker) });
+    // A seleção pode incluir os marcadores dos dois lados ("**Vem**") ou de um só (a 1ª e a última
+    // linha de uma seleção de várias linhas).
+    const starts = line.startsWith(marker, a);
+    const ends = b - a > len && line.slice(b - len, b) === marker;
+    const fit = [
+      [a, b],
+      [a + (starts ? len : 0), b - (ends ? len : 0)],
+      [a + (starts ? len : 0), b],
+      [a, b - (ends ? len : 0)],
+    ].find(([x, y]) => y > x && hasMark(line, x, y, marker));
+    if (fit) [a, b] = fit;
+    segs.push({ li, a, b, wrapped: Boolean(fit) });
   });
   if (!segs.length) return { value, start, end };
 
   const remove = segs.every((s) => s.wrapped);
   const out = [...lines];
-  for (const s of segs) {
+  // Onde o conteúdo de cada trecho fica no texto novo, para manter a seleção.
+  const at = segs.map((s) => {
     const l = lines[s.li];
-    if (remove) out[s.li] = l.slice(0, s.a - len) + l.slice(s.a, s.b) + l.slice(s.b + len);
-    else if (!s.wrapped) out[s.li] = l.slice(0, s.a) + marker + l.slice(s.a, s.b) + marker + l.slice(s.b);
-  }
+    if (remove) {
+      out[s.li] = l.slice(0, s.a - len) + l.slice(s.a, s.b) + l.slice(s.b + len);
+      return { from: s.a - len, to: s.b - len };
+    }
+    if (s.wrapped) return { from: s.a, to: s.b };
+    const inner = stripMarker(l.slice(s.a, s.b), marker);
+    out[s.li] = l.slice(0, s.a) + marker + inner + marker + l.slice(s.b);
+    return { from: s.a + len, to: s.a + len + inner.length };
+  });
   const lineStart = (li: number) => out.slice(0, li).reduce((n, x) => n + x.length + 1, 0);
-  const shift = (s: (typeof segs)[number]) => (remove ? -len : s.wrapped ? 0 : len);
-  const f = segs[0];
-  const g = segs.at(-1)!;
-  return { value: out.join("\n"), start: lineStart(f.li) + f.a + shift(f), end: lineStart(g.li) + g.b + shift(g) };
+  return { value: out.join("\n"), start: lineStart(segs[0].li) + at[0].from, end: lineStart(segs.at(-1)!.li) + at.at(-1)!.to };
 }
