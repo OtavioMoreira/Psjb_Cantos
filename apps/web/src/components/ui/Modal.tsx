@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useRef } from "react";
+import { createPortal } from "react-dom";
 import { X } from "lucide-react";
 
 export function Modal({
@@ -34,7 +35,9 @@ export function Modal({
     };
   }, []);
 
-  return (
+  // Vai direto para o <body>: dentro de um pai com backdrop-blur (ou transform), o "fixed" passa a ser
+  // relativo a esse pai e o modal ficava preso e cortado (ex.: barra de baixo do editor da missa).
+  const dialog = (
     <div className="fixed inset-0 z-[55] flex items-end justify-center sm:items-center" role="dialog" aria-modal="true" aria-label={title}>
       <div className="absolute inset-0 bg-black/50" onClick={onClose} />
       <div ref={ref} className={`animate-fade-in relative flex max-h-[90vh] w-full ${wide ? "max-w-4xl" : "max-w-lg"} flex-col rounded-t-[16px] bg-surface shadow-overlay sm:rounded-[16px]`}>
@@ -49,4 +52,5 @@ export function Modal({
       </div>
     </div>
   );
+  return typeof document === "undefined" ? dialog : createPortal(dialog, document.body);
 }

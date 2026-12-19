@@ -43,7 +43,7 @@ export function MassPdfButton({ mass, className = "", compact = false }: { mass:
         title={count === 0 ? "Escolha ao menos um canto" : "Baixar a missa em PDF"}
         className={`inline-flex min-h-11 items-center gap-2 rounded-[10px] border border-primary px-4 text-sm font-semibold text-primary hover:bg-primary-soft disabled:opacity-50 ${className}`}
       >
-        <FileDown size={18} /> {compact ? "PDF" : <><span className="sm:hidden">PDF</span><span className="hidden sm:inline">Baixar PDF</span></>}
+        <FileDown size={18} /> {compact ? "PDF" : <><span className="lg:hidden">PDF</span><span className="hidden lg:inline">Baixar PDF</span></>}
       </button>
       {open && (
         <Modal

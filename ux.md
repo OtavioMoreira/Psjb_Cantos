@@ -156,6 +156,7 @@ Taxonomia de filtros (um canto pode ter N valores em cada eixo):
 ```
 - ☰ abre um drawer à esquerda (largura de 85vw, máx. 360px) com os links grandes (48px), a seção "Tempos" (atalhos coloridos) e um toggle de tema (Claro/Escuro/Sistema).
 - 🔍 expande a busca em tela cheia.
+- **Modais** (`ui/Modal`) são desenhados direto no `<body>` (portal): dentro de uma barra com `backdrop-blur`, o `fixed` ficava preso à barra e o modal saía cortado (19/12/2026).
 - Barra inferior fixa **só no painel**: Início · Missas · Nova · Perfil (+ **Admin** para administradores, 5 itens).
 
 ### Footer
@@ -548,7 +549,7 @@ Comportamento:
 - **Canto escolhido:** card com o número e o autor na 1ª linha, **o título inteiro na 2ª linha** (serif 20px, quebra linha se precisar, nunca é cortado) e o **tom numa linha própria** abaixo, separada por um filete.
 - No cabeçalho, Data e Horário ficam lado a lado também no celular.
 - **Tom do canto na missa:** abaixo do título, "TOM [−] Ré (D) (+2) [+] ↺ Original (C)". O 👁 abre a cifra já transposta, com o mesmo controle no topo da janela; mudar lá também salva na missa.
-- **Barra de ações fixa:** no desktop, "Voltar às missas", "Baixar PDF", "Compartilhar" e "Abrir no Modo Missa". No celular, fica numa linha só, com **[PDF] [👥] [Modo Missa]** (o voltar some, porque a barra inferior do painel já tem "Missas", e o Compartilhar vira só ícone), posicionada acima da barra do painel. O Compartilhar aparece só para o dono da missa (qualquer papel) e para administradores.
+- **Barra de ações fixa:** a partir de 1024 px, "Baixar PDF", "Compartilhar" e "Abrir no Modo Missa" (e "Voltar às missas" a partir de 1080 px, numa linha só). Abaixo de 1024 px (celular e tablet em retrato, em que o menu lateral aperta a barra; 19/12/2026), fica numa linha só, com **[PDF] [👥] [Modo Missa]** (o voltar some, porque a barra inferior do painel já tem "Missas", e o Compartilhar vira só ícone), posicionada acima da barra do painel. O Compartilhar aparece só para o dono da missa (qualquer papel) e para administradores.
 - **Só leitura (quem recebeu a missa, 11/12/2026):** título "Missa", aviso "Compartilhada por {nome}. Você pode ver, abrir no Modo Missa e baixar o PDF; só quem criou a missa pode editar.", campos do cabeçalho travados, momentos sem ↑/↓, arrastar ou remover, cantos sem ✕ e com "Tom nesta missa: Ré (D)" sem −/+, momento vazio como "Sem canto.", sem o seletor lateral e sem "Adicionar canto adicional"; o roteiro aparece só com "Baixar roteiro (PDF)". A barra fica com PDF e Modo Missa.
 - **Aviso de compartilhamento:** abaixo do título, "(iniciais) Compartilhada com N pessoas: todos podem editar." para o dono, ou "👥 Compartilhada por {nome}. Você pode editar os cantos." para quem recebeu.
 - **SlotPicker**: pré-filtrado pelo momento do slot e pelo tempo da data (chips removíveis). Para Salmo e Aclamação, filtra também pelo Ano. A busca é a mesma da listagem. "Mostrar todos os momentos" remove o filtro de momento.

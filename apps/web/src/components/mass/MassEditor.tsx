@@ -433,8 +433,9 @@ export function MassEditor({ initial, isNew = false }: { initial: Mass; isNew?: 
         />
       )}
 
+      {/* Textos longos só a partir de lg (e o "Voltar" de 1080 px): entre 640 e 1023 px o menu lateral deixa a barra com ~500 px. */}
       <div className="sticky bottom-[72px] z-20 mt-8 flex items-center gap-2 rounded-[16px] border border-border bg-surface/95 p-3 shadow-raised backdrop-blur md:bottom-4">
-        <Link href="/painel/missas" className="hidden min-h-11 items-center rounded-[10px] px-4 text-sm font-semibold text-primary hover:bg-primary-soft sm:inline-flex">
+        <Link href="/painel/missas" className="hidden min-h-11 items-center whitespace-nowrap rounded-[10px] px-4 text-sm font-semibold text-primary hover:bg-primary-soft min-[1080px]:inline-flex">
           Voltar às missas
         </Link>
         <MassPdfButton mass={{ ...mass, name: mass.name.trim() || defaultName(mass.date) }} className="shrink-0 sm:ml-auto" />
@@ -456,9 +457,9 @@ export function MassEditor({ initial, isNew = false }: { initial: Mass; isNew?: 
             router.push(massModeUrl(saved.id));
           }}
           disabled={filled === 0}
-          className="flex-1 justify-center whitespace-nowrap sm:flex-none inline-flex min-h-11 items-center gap-2 rounded-[10px] bg-primary-solid px-5 text-sm font-semibold text-[#FFFDF8] hover:bg-primary-hover disabled:opacity-50"
+          className="flex-1 justify-center whitespace-nowrap lg:flex-none inline-flex min-h-11 items-center gap-2 rounded-[10px] bg-primary-solid px-5 text-sm font-semibold text-[#FFFDF8] hover:bg-primary-hover disabled:opacity-50"
         >
-          <Tablet size={18} /> <span className="hidden sm:inline">Abrir no</span> Modo Missa
+          <Tablet size={18} /> <span className="hidden lg:inline">Abrir no</span> Modo Missa
         </button>
       </div>
     </div>

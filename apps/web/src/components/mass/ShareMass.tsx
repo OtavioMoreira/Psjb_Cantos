@@ -73,12 +73,12 @@ export function ShareMassButton({
       <button
         onClick={() => setOpen(true)}
         title="Compartilhar com a equipe"
-        className={`inline-flex min-h-11 items-center gap-2 rounded-[10px] border border-primary ${compact ? "px-4" : "px-3 sm:px-4"} text-sm font-semibold text-primary hover:bg-primary-soft ${className}`}
+        className={`inline-flex min-h-11 items-center gap-2 rounded-[10px] border border-primary ${compact ? "px-4" : "px-3 lg:px-4"} text-sm font-semibold text-primary hover:bg-primary-soft ${className}`}
       >
         <Users size={18} />
-        {/* Na barra do editor, no celular, fica só o ícone para caber o Modo Missa. */}
-        <span className={compact ? "" : "sr-only sm:not-sr-only"}>Compartilhar</span>
-        {count > 0 && <span className={`${compact ? "" : "hidden sm:inline"} rounded-full bg-primary-soft px-1.5 text-xs [font-variant-numeric:lining-nums]`}>{count}</span>}
+        {/* Na barra do editor fica só o ícone até 1024 px (no tablet em retrato o menu lateral aperta a barra). */}
+        <span className={compact ? "" : "sr-only lg:not-sr-only"}>Compartilhar</span>
+        {count > 0 && <span className={`${compact ? "" : "hidden lg:inline"} rounded-full bg-primary-soft px-1.5 text-xs [font-variant-numeric:lining-nums]`}>{count}</span>}
       </button>
       {open && (
         <ShareModal
