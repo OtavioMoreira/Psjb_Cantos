@@ -8,10 +8,11 @@
     { "id": "aclamacao", "label": "Aclamação", "description": "Aclamação ao Evangelho", "order": 6 },
     { "id": "preces", "label": "Preces da Comunidade", "order": 7 },
     { "id": "ofertorio", "label": "Ofertório", "description": "Apresentação das oferendas", "order": 8 },
-    { "id": "santo", "label": "Santo", "order": 9 },
-    { "id": "cordeiro", "label": "Cordeiro", "order": 10 },
-    { "id": "comunhao", "label": "Comunhão", "order": 11 },
-    { "id": "saida", "label": "Saída", "description": "Canto final", "order": 12 }
+    { "id": "prece-eucaristica", "label": "Prece Eucarística", "order": 9 },
+    { "id": "santo", "label": "Santo", "order": 10 },
+    { "id": "cordeiro", "label": "Cordeiro", "order": 11 },
+    { "id": "comunhao", "label": "Comunhão", "order": 12 },
+    { "id": "saida", "label": "Saída", "description": "Canto final", "order": 13 }
   ],
   "seasons": [
     { "id": "advento", "label": "Advento", "color": "#5B2C6F" },

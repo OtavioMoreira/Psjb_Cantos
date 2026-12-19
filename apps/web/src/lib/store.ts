@@ -531,6 +531,7 @@ export const DEFAULT_SLOTS: { moment: MomentId; label: string }[] = [
   { moment: "aclamacao", label: "Aclamação" },
   { moment: "preces", label: "Preces da Comunidade" },
   { moment: "ofertorio", label: "Ofertório" },
+  { moment: "prece-eucaristica", label: "Prece Eucarística" },
   { moment: "santo", label: "Santo" },
   { moment: "cordeiro", label: "Cordeiro" },
   { moment: "comunhao", label: "Comunhão" },

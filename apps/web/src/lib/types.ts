@@ -10,6 +10,7 @@ export type MomentId =
   | "aclamacao"
   | "preces"
   | "ofertorio"
+  | "prece-eucaristica"
   | "santo"
   | "cordeiro"
   | "comunhao"

@@ -83,6 +83,7 @@ export function defaultScript(mass: Mass): MassScript {
       ...maybe("Apresentação dos dons", "ofertorio"),
       text("Oração Eucarística", "III"),
       text("Aclamação Memorial", "Mistério da Fé! Anunciamos..."),
+      ...maybe("Prece Eucarística", "prece-eucaristica"),
       ...maybe("Santo", "santo"),
       ...maybe("Cordeiro de Deus", "cordeiro"),
       ...maybe("Procissão da Comunhão", "comunhao"),
