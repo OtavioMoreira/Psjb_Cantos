@@ -17,6 +17,7 @@ const TOOLS: { marker: Marker; key: string; label: string; Icon: typeof Bold }[]
  */
 export function LyricsEditor({ value, onChange }: { value: string; onChange: (v: string) => void }) {
   const ref = useRef<HTMLTextAreaElement>(null);
+  const pending = useRef(0);
 
   const apply = (marker: Marker) => {
     const el = ref.current;
@@ -31,8 +32,18 @@ export function LyricsEditor({ value, onChange }: { value: string; onChange: (v:
     el.focus();
     el.setSelectionRange(a, el.value.length - b);
     const ok = document.execCommand?.("insertText", false, r.value.slice(a, r.value.length - b));
-    if (!ok || el.value !== r.value) onChange(r.value);
-    requestAnimationFrame(() => el.setSelectionRange(r.start, r.end));
+    if (pending.current) cancelAnimationFrame(pending.current);
+    pending.current = 0;
+    if (ok && el.value === r.value) {
+      // Na hora: um ajuste atrasado desfaria uma seleção nova feita logo em seguida.
+      el.setSelectionRange(r.start, r.end);
+    } else {
+      onChange(r.value);
+      pending.current = requestAnimationFrame(() => {
+        pending.current = 0;
+        el.setSelectionRange(r.start, r.end);
+      });
+    }
   };
 
   return (
