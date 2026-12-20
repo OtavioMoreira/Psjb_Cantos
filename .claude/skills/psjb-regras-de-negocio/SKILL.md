@@ -126,7 +126,7 @@ Os eixos:
 - **Home:** mostra o "Tempo atual · Ano X", recalculado a cada build (o deploy roda diariamente).
 
 ## 7. Monte sua Missa
-- **Momentos padrão, nesta ordem:** Velas, Entrada, Ato Penitencial, Glória, Salmo, Aclamação, Preces da Comunidade, Ofertório, **Prece Eucarística** (19/12/2026), **Santo, Cordeiro** (10/12/2026), Comunhão, Saída. Missas criadas antes continuam com os momentos que tinham (o momento que faltar entra como canto adicional). No banco, a Prece Eucarística é a flag `momento`/`prece-eucaristica` (migration 016); nenhum canto do repertório está marcado com ela ainda: a equipe marca no admin.
+- **Momentos padrão, nesta ordem:** Velas, Entrada, Ato Penitencial, Glória, Salmo, Aclamação, Preces da Comunidade, Ofertório, **Prece Eucarística** (19/12/2026; não vai ter cantos: o conteúdo dessa seção será definido depois, 20/12/2026), **Santo, Cordeiro** (10/12/2026), Comunhão, Saída. Missas criadas antes continuam com os momentos que tinham (o momento que faltar entra como canto adicional). No banco, a Prece Eucarística é a flag `momento`/`prece-eucaristica` (migration 016); nenhum canto do repertório está marcado com ela ainda: a equipe marca no admin.
 - **Cantos adicionais:** momentos extras com nome livre (ex.: "Ação de graças", "Coroação de Nossa Senhora").
 - **Mais de um canto por momento:** permitido (ex.: 2 de Comunhão).
 - **Cabeçalho da missa:**

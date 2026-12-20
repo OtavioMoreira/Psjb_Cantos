@@ -172,4 +172,4 @@ A API nova lê colunas e tabelas que ainda não existem no Neon. **Rodar as migr
 ## 9. Atualização de 19/12/2026 (Prece Eucarística)
 
 - [x] `npm run db:migrate -w api` com a `DATABASE_URL_UNPOOLED` de produção (19/12/2026): migration 016, flag do momento "Prece Eucarística" na posição 9, com o Santo e os seguintes descendo uma posição. Conferido no Neon: velas 1 … ofertorio 8, prece-eucaristica 9, santo 10, cordeiro 11, comunhao 12, saida 13.
-- [ ] Marcar os cantos da Prece Eucarística em Admin › Cantos e clicar em "Publicar no site" (sem isso, o seletor desse momento abre vazio).
+- Não há cantos a marcar: a Prece Eucarística não vai ter cantos, e o conteúdo dela será definido depois (decisão de 20/12/2026).
