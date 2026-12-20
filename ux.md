@@ -130,7 +130,7 @@ Número do canto: Cormorant **18px negrito**, com algarismos de **altura cheia**
 As rotas com ID usam query string porque o site é exportado como estático (GitHub Pages).
 
 Taxonomia de filtros (um canto pode ter N valores em cada eixo):
-- **Momento da Missa**: Refrão orante, Velas, Entrada, Ato penitencial, Glória, Salmo, Aclamação, Creio, Preces, Ofertório, Prece Eucarística, Santo, Cordeiro, Comunhão, Pós-comunhão/Louvor, Saída.
+- **Momento da Missa**: Refrão orante, Velas, Entrada, Ato penitencial, Glória, Salmo, Aclamação, Evangelho, Creio, Preces, Ofertório, Prece Eucarística, Santo, Cordeiro, Comunhão, Pós-comunhão/Louvor, Saída.
 - **Tempo Litúrgico**: Advento, Natal, Quaresma, Semana Santa, Tríduo Pascal, Páscoa, Pentecostes, Tempo Comum.
 - **Ano**: A, B, C (vale só para Salmos e Aclamações).
 - **Tema**: Crianças, Espírito Santo, Família, Marianos, Meditação e Louvor, Movimentos, Palavra, Paz, Perdão, Santos, Vocacionais e Missão, Exéquias, Sequências.
@@ -545,7 +545,7 @@ Só aparecem pessoas com conta ativa.
 **Mobile**: lista de momentos em tela cheia. Tocar em "+ Escolher canto" abre o **SlotPicker** como bottom sheet a 90% da altura.
 
 Comportamento:
-- Os 13 momentos padrão (com Santo e Cordeiro, 10/12/2026, e Prece Eucarística antes do Santo, 19/12/2026) já vêm listados. Vazios aparecem com borda tracejada `border` e o texto "+ Escolher canto".
+- Os 14 momentos padrão (com Santo e Cordeiro, 10/12/2026, Prece Eucarística antes do Santo, 19/12/2026, e Evangelho depois da Aclamação, 20/12/2026) já vêm listados. Vazios aparecem com borda tracejada `border` e o texto "+ Escolher canto".
 - **Canto escolhido:** card com o número e o autor na 1ª linha, **o título inteiro na 2ª linha** (serif 20px, quebra linha se precisar, nunca é cortado) e o **tom numa linha própria** abaixo, separada por um filete.
 - No cabeçalho, Data e Horário ficam lado a lado também no celular.
 - **Tom do canto na missa:** abaixo do título, "TOM [−] Ré (D) (+2) [+] ↺ Original (C)". O 👁 abre a cifra já transposta, com o mesmo controle no topo da janela; mudar lá também salva na missa.

@@ -8,6 +8,7 @@ export type MomentId =
   | "gloria"
   | "salmo"
   | "aclamacao"
+  | "evangelho"
   | "preces"
   | "ofertorio"
   | "prece-eucaristica"

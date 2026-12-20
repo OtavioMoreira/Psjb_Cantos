@@ -7,6 +7,7 @@ export const MOMENTS = [
   "gloria",
   "salmo",
   "aclamacao",
+  "evangelho",
   "preces",
   "ofertorio",
   "prece-eucaristica",

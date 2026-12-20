@@ -25,6 +25,7 @@ describe.skipIf(!dbUrl)("Migrations", () => {
       "014_suggested_masses.sql",
       "015_mass_script.sql",
       "016_prece_eucaristica.sql",
+      "017_evangelho.sql",
     ]);
   });
 

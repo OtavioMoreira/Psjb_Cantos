@@ -64,7 +64,7 @@ A categoria única do site antigo virou **4 eixos independentes**, e um canto po
 - **Filtro** `GET /api/songs?flags=1,2,3`: mesma regra do site, OU dentro do grupo e E entre grupos. A busca `q` ignora acento (`unaccent`) e, se for só número, procura pelo número do canto.
 
 Os eixos:
-- **Momento da Missa:** Velas, Entrada, Ato Penitencial, Glória, Salmo, Aclamação, Preces da Comunidade, Ofertório, Prece Eucarística (19/12/2026), Santo, Cordeiro, Comunhão, Saída.
+- **Momento da Missa:** Velas, Entrada, Ato Penitencial, Glória, Salmo, Aclamação, Evangelho (20/12/2026), Preces da Comunidade, Ofertório, Prece Eucarística (19/12/2026), Santo, Cordeiro, Comunhão, Saída.
 - **Tempo litúrgico** (cada um com sua cor):
 
   | Tempo | Cor |
@@ -126,7 +126,7 @@ Os eixos:
 - **Home:** mostra o "Tempo atual · Ano X", recalculado a cada build (o deploy roda diariamente).
 
 ## 7. Monte sua Missa
-- **Momentos padrão, nesta ordem:** Velas, Entrada, Ato Penitencial, Glória, Salmo, Aclamação, Preces da Comunidade, Ofertório, **Prece Eucarística** (19/12/2026; não vai ter cantos: o conteúdo dessa seção será definido depois, 20/12/2026), **Santo, Cordeiro** (10/12/2026), Comunhão, Saída. Missas criadas antes continuam com os momentos que tinham (o momento que faltar entra como canto adicional). No banco, a Prece Eucarística é a flag `momento`/`prece-eucaristica` (migration 016); nenhum canto do repertório está marcado com ela ainda: a equipe marca no admin.
+- **Momentos padrão, nesta ordem:** Velas, Entrada, Ato Penitencial, Glória, Salmo, Aclamação, **Evangelho** (20/12/2026, logo depois da Aclamação; flag `momento`/`evangelho`, migration 017), Preces da Comunidade, Ofertório, **Prece Eucarística** (19/12/2026; não vai ter cantos: o conteúdo dessa seção será definido depois, 20/12/2026), **Santo, Cordeiro** (10/12/2026), Comunhão, Saída. Missas criadas antes continuam com os momentos que tinham (o momento que faltar entra como canto adicional). No banco, a Prece Eucarística é a flag `momento`/`prece-eucaristica` (migration 016); nenhum canto do repertório está marcado com ela ainda: a equipe marca no admin.
 - **Cantos adicionais:** momentos extras com nome livre (ex.: "Ação de graças", "Coroação de Nossa Senhora").
 - **Mais de um canto por momento:** permitido (ex.: 2 de Comunhão).
 - **Cabeçalho da missa:**
@@ -158,7 +158,7 @@ Os eixos:
   - O card da missa do admin mostra o selo dourado **"Sugerida para todos"**; na caixa, o próprio admin vê "Sugerida por você" e [Editar sugestão].
   - API: campo `suggested` da missa (coluna `masses.suggested`, migration 014; o banco recusa sugestão sem data) e `GET /api/masses/suggestions`.
 - **Roteiro da celebração (PDF de 1 página, 26/11/2026):** o folheto da equipe de liturgia, no formato que a paróquia já usava. O admin monta no editor da missa ("Criar roteiro"); quem recebeu a missa compartilhada só baixa o PDF. Fica na missa (`script`, coluna `masses.script`, migration 015).
-  - **Modelo padrão:** título "1º DOMINGO DO ADVENTO – 28 E 29 DE NOVEMBRO DE 2026" (domingo vira "sábado e domingo", pela missa da véspera), lembretes com a **cor litúrgica do tempo** (Advento e Quaresma ROXA, Natal e Páscoa BRANCA, Tempo Comum VERDE) e a acolhida, e os passos numerados da paróquia (ambientação, comentarista, procissão, canto de abertura, saudação, motivação, ato penitencial, Glória, Liturgia da Palavra, salmo, aclamação, Creio, preces, dons, Oração Eucarística, aclamação memorial, Prece Eucarística, Santo, Cordeiro, comunhão, canto final). Momento que a missa não tem não entra (ex.: Glória no Advento). "Voltar ao modelo" refaz (com "Desfazer").
+  - **Modelo padrão:** título "1º DOMINGO DO ADVENTO – 28 E 29 DE NOVEMBRO DE 2026" (domingo vira "sábado e domingo", pela missa da véspera), lembretes com a **cor litúrgica do tempo** (Advento e Quaresma ROXA, Natal e Páscoa BRANCA, Tempo Comum VERDE) e a acolhida, e os passos numerados da paróquia (ambientação, comentarista, procissão, canto de abertura, saudação, motivação, ato penitencial, Glória, Liturgia da Palavra, salmo, aclamação, Evangelho, Creio, preces, dons, Oração Eucarística, aclamação memorial, Prece Eucarística, Santo, Cordeiro, comunhão, canto final). Momento que a missa não tem não entra (ex.: Glória no Advento). "Voltar ao modelo" refaz (com "Desfazer").
   - **Itens de canto** ficam ligados a um momento da missa e mostram **os números dos cantos com 2 dígitos** ("06, 01"), na ordem do momento; canto sem número (salmos da diocese) entra pelo título; momento vazio sai "LIVRE". **Itens de texto** levam a motivação, as preces etc. Cada item pode ter **moldura** (título em linha própria, texto em destaque).
   - **Marcação do texto:** `**negrito**`, `*instrução*` (vermelho, itálico e negrito, como no folheto); linhas que começam com "Padre:" têm o prefixo em vermelho, "R.:" sai toda em negrito e "T.:" em negrito.
   - **PDF:** gerado no navegador (jsPDF sob demanda), **sempre 1 página A4**: a letra começa em 12,5 pt e diminui de 0,25 em 0,25 até caber (mínimo 6,5 pt; se nem assim couber, a tela pede para encurtar algum texto). Título em moldura traço-ponto, lembretes em moldura tracejada com o logo da paróquia ao lado, fonte Times.
