@@ -168,3 +168,8 @@ A API nova lê colunas e tabelas que ainda não existem no Neon. **Rodar as migr
 - [x] **Desafio "não sou um robô"** (depois do acesso ao Cloudflare): criar um widget do **Turnstile** para `cantos.psjb.org.br` (e `psjb-cantos.vercel.app`), pôr `CAPTCHA_SECRET` no projeto da API e `NEXT_PUBLIC_CAPTCHA_SITE_KEY` no projeto do front, e fazer redeploy dos dois. Sem as chaves, o desafio fica desligado. **Ligado em 26/11/2026** (widget "Cantos PSJB", modo Managed; a API responde `CAPTCHA_REQUIRED` sem o token).
 - [ ] **Trocar a senha do banco no Neon** (a de 24/11 foi exposta numa conversa): Neon › Roles › `neondb_owner` › Reset password; conferir se o `DATABASE_URL` do projeto da API na Vercel foi atualizado pela integração e fazer redeploy.
 - [ ] Opcional: `SITE_URL` no projeto do front enquanto o domínio for `psjb-cantos.vercel.app` (o padrão do sitemap e do canonical é `https://cantos.psjb.org.br`).
+
+## 9. Atualização de 19/12/2026 (Prece Eucarística)
+
+- [x] `npm run db:migrate -w api` com a `DATABASE_URL_UNPOOLED` de produção (19/12/2026): migration 016, flag do momento "Prece Eucarística" na posição 9, com o Santo e os seguintes descendo uma posição. Conferido no Neon: velas 1 … ofertorio 8, prece-eucaristica 9, santo 10, cordeiro 11, comunhao 12, saida 13.
+- [ ] Marcar os cantos da Prece Eucarística em Admin › Cantos e clicar em "Publicar no site" (sem isso, o seletor desse momento abre vazio).
