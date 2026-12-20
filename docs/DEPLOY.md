@@ -176,5 +176,5 @@ A API nova lê colunas e tabelas que ainda não existem no Neon. **Rodar as migr
 
 ## 10. Atualização de 20/12/2026 (Evangelhos)
 
-- [ ] `npm run db:migrate -w api` com a `DATABASE_URL_UNPOOLED` de produção **antes** do deploy da API: migration 017, tabela `gospels` (o folheto da missa em PDF) e o alvo `gospel` na auditoria. Os PDFs vão para o mesmo Blob dos cantos (`gospels/<id>/folheto-<uuid>.pdf`).
+- [x] `npm run db:migrate -w api` com a `DATABASE_URL_UNPOOLED` de produção (20/12/2026; conferido no Neon: tabela `gospels` vazia e a auditoria aceitando `gospel`): migration 017, tabela `gospels` (o folheto da missa em PDF) e o alvo `gospel` na auditoria. Os PDFs vão para o mesmo Blob dos cantos (`gospels/<id>/folheto-<uuid>.pdf`).
 - [ ] Cadastrar os folhetos em Admin › Evangelhos (título, data e PDF). Não precisa de "Publicar no site": os evangelhos vêm da API na hora.
