@@ -5,7 +5,7 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { ArrowDown, ArrowUp, BookOpen, Check, CloudOff, ExternalLink, Eye, GripVertical, Loader2, Minus, Plus, RotateCcw, Sparkles, Tablet, Trash2, Users, X } from "lucide-react";
 import type { Gospel, Mass, MassSlot, Song } from "@/lib/types";
-import { canEditMass, massAccess, saveMass, setMassShares, uid, useIsAdmin, useMassMergeNotice, useMassSyncError, useMasses, usePeopleLookup, usePrefs, useSession } from "@/lib/store";
+import { DEFAULT_SLOTS, canEditMass, massAccess, saveMass, setMassShares, uid, useIsAdmin, useMassMergeNotice, useMassSyncError, useMasses, usePeopleLookup, usePrefs, useSession } from "@/lib/store";
 import { useSongMap } from "@/lib/useSongIndex";
 import { SongMediaLinks } from "./SongMediaLinks";
 import { SEASON_STYLE, formatDateShort, formatNumber, liturgicalSeason, liturgicalYear } from "@/lib/liturgy";
@@ -14,7 +14,7 @@ import { taxonomy } from "@/lib/labels";
 import { SlotPicker } from "./SlotPicker";
 import { GospelPicker } from "./GospelPicker";
 import { useGospels } from "@/lib/gospels";
-import { gospelIdsOf, slotFilled } from "@/lib/massContent";
+import { gospelIdsOf, insertDefaultSlot, missingDefaults, slotFilled } from "@/lib/massContent";
 import { ScriptEditor } from "./ScriptEditor";
 import { MassPdfButton } from "./MassPdfButton";
 import { ShareMassButton, SharedAvatars } from "./ShareMass";
@@ -411,6 +411,25 @@ export function MassEditor({ initial, isNew = false }: { initial: Mass; isNew?: 
               )}
             </li>
           ))}
+          {/* Missa criada antes de um momento padrão existir (ex.: Evangelho, 20/12/2026): dá para acrescentar. */}
+          {!readOnly && missingDefaults(mass.slots, DEFAULT_SLOTS).length > 0 && (
+            <li className="flex flex-wrap items-center gap-2 rounded-[10px] border border-dashed border-border px-3 py-2 text-sm">
+              <span className="text-ink-muted">Momentos que esta missa não tem:</span>
+              {missingDefaults(mass.slots, DEFAULT_SLOTS).map((d) => (
+                <button
+                  key={d.moment}
+                  onClick={() => {
+                    const slot: MassSlot = { id: uid(), moment: d.moment, label: d.label, items: [] };
+                    update((m) => ({ ...m, slots: insertDefaultSlot(m.slots, slot, DEFAULT_SLOTS) }));
+                    setActiveSlot(slot.id);
+                  }}
+                  className="inline-flex min-h-11 items-center gap-1.5 rounded-full border border-primary px-3 font-semibold text-primary hover:bg-primary-soft"
+                >
+                  <Plus size={16} /> {d.label}
+                </button>
+              ))}
+            </li>
+          )}
           {!readOnly && (
           <li>
             <button
