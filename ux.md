@@ -130,7 +130,7 @@ Número do canto: Cormorant **18px negrito**, com algarismos de **altura cheia**
 As rotas com ID usam query string porque o site é exportado como estático (GitHub Pages).
 
 Taxonomia de filtros (um canto pode ter N valores em cada eixo):
-- **Momento da Missa**: Refrão orante, Velas, Entrada, Ato penitencial, Glória, Salmo, Aclamação, Evangelho, Creio, Preces, Ofertório, Prece Eucarística, Santo, Cordeiro, Comunhão, Pós-comunhão/Louvor, Saída.
+- **Momento da Missa**: Refrão orante, Velas, Entrada, Ato penitencial, Glória, Salmo, Aclamação, Creio, Preces, Ofertório, Prece Eucarística, Santo, Cordeiro, Comunhão, Pós-comunhão/Louvor, Saída.
 - **Tempo Litúrgico**: Advento, Natal, Quaresma, Semana Santa, Tríduo Pascal, Páscoa, Pentecostes, Tempo Comum.
 - **Ano**: A, B, C (vale só para Salmos e Aclamações).
 - **Tema**: Crianças, Espírito Santo, Família, Marianos, Meditação e Louvor, Movimentos, Palavra, Paz, Perdão, Santos, Vocacionais e Missão, Exéquias, Sequências.
@@ -495,7 +495,7 @@ Só aparecem pessoas com conta ativa.
 - Duplicar cria "Cópia de …" com a data vazia e abre o editor.
 
 ### 4.7.1 Administração (`/painel/admin`, só admin)
-- **Painel:** 6 cards (Usuários, Cantos, Flags, Salmos da diocese, Movimentos, Auditoria) com ícone, descrição, contagem e os selos `gold-soft` "N aguardando ativação" (Usuários) e "N a revisar" (Salmos). Uma coluna no celular, duas do tablet em diante.
+- **Painel:** 7 cards (Usuários, Cantos, Evangelhos, Flags, Salmos da diocese, Movimentos, Auditoria) com ícone, descrição, contagem e os selos `gold-soft` "N aguardando ativação" (Usuários) e "N a revisar" (Salmos). Uma coluna no celular, duas do tablet em diante.
 - **Barra lateral (desktop):** dentro de `/painel/admin`, as cinco seções aparecem recuadas abaixo de "Administração". No celular, o item "Admin" da barra inferior leva ao painel.
 - **Cabeçalho comum:** sobrelinha "🛡 ADMINISTRAÇÃO" em `gold-ink`, título em serifa e ações à direita (quebram para baixo no celular).
 - **Cantos:**
@@ -507,6 +507,7 @@ Só aparecem pessoas com conta ativa.
   - a barra de ações (Excluir | Salvar canto) fica fixa acima da navegação no celular.
 - **Flags:** um card por grupo, com "＋ Adicionar". Cada linha tem a bolinha de cor, o nome, o identificador, o número de cantos e os botões de editar e excluir (44 px). O modal tem grupo, nome, identificador (gerado do nome), cor (seletor + "Sem cor") e ordem.
 - **Salmos da diocese** (`/painel/admin/salmos`): [Buscar agora] no topo; card "Rotina automática: segunda a quinta, às 3h" com as 5 últimas execuções (data, automática/manual, resumo "1 novos · 3 já existiam" ou o erro em `danger`); filtro Todos | A revisar (N); cada item em card com data, título, selo de status (Canto novo, Já existia, A revisar, Ignorado, Falhou), a mensagem, um quadro `surface-2` com a situação do canto ("👁‍🗨 Oculto: aguardando aprovação" em `gold-ink` + [✓ Aprovar] à direita e a dica "confira a letra em Abrir canto", ou "✓ Visível no repertório" em `success`), "Partitura (PDF)" e o player de áudio (preload none), e por fim "Abrir canto" e "PDF na diocese". Na revisão: "É um destes cantos?" com [É este] por candidato, [É um canto novo] e [Ignorar]. Na página do canto importado, "Fonte: Diocese de Montenegro" (link) aparece em Detalhes.
+- **Evangelhos** (`/painel/admin/evangelhos`, 20/12/2026): card "Novo evangelho" com Título, Data da missa e o PDF (campo de arquivo; o botão mostra "Enviando N%" no arquivo grande) e [Cadastrar]; busca pelo título; lista em card com 📖, título, data e o selo `gold-soft` "Sem PDF: não aparece nas missas", e os botões abrir PDF, editar (modal com os mesmos campos; o PDF é opcional e troca o atual) e excluir (modal de confirmação; a API recusa se o folheto estiver em alguma missa).
 - **Movimentos:** campo + [Adicionar] no topo; lista com o número de pessoas, renomear na própria linha (✓/✕) e excluir desabilitado quando há pessoas.
 - **Publicar no site:** modal que explica que as páginas são geradas de antemão e que a atualização leva alguns minutos, com a linha de status ("Há alterações não publicadas (a última em …)" ou "Nenhuma alteração desde a última publicação. Última publicação: …, por …"). Toast: "Publicação pedida. O site atualiza em alguns minutos."
   - **Com alterações pendentes**, o botão vira `primary` com uma bolinha dourada e, abaixo dele, "Há alterações não publicadas" em `gold-ink`; sem pendências, "Publicado em 24 nov, 14:03 por {primeiro nome}" em `ink-muted`. O status é conferido ao abrir a tela, ao voltar para a aba e depois de cada alteração em cantos, flags ou salmos.
@@ -552,6 +553,7 @@ Comportamento:
 - **Barra de ações fixa:** a partir de 1024 px, "Baixar PDF", "Compartilhar" e "Abrir no Modo Missa" (e "Voltar às missas" a partir de 1080 px, numa linha só). Abaixo de 1024 px (celular e tablet em retrato, em que o menu lateral aperta a barra; 19/12/2026), fica numa linha só, com **[PDF] [👥] [Modo Missa]** (o voltar some, porque a barra inferior do painel já tem "Missas", e o Compartilhar vira só ícone), posicionada acima da barra do painel. O Compartilhar aparece só para o dono da missa (qualquer papel) e para administradores.
 - **Só leitura (quem recebeu a missa, 11/12/2026):** título "Missa", aviso "Compartilhada por {nome}. Você pode ver, abrir no Modo Missa e baixar o PDF; só quem criou a missa pode editar.", campos do cabeçalho travados, momentos sem ↑/↓, arrastar ou remover, cantos sem ✕ e com "Tom nesta missa: Ré (D)" sem −/+, momento vazio como "Sem canto.", sem o seletor lateral e sem "Adicionar canto adicional"; o roteiro aparece só com "Baixar roteiro (PDF)". A barra fica com PDF e Modo Missa.
 - **Aviso de compartilhamento:** abaixo do título, "(iniciais) Compartilhada com N pessoas: todos podem editar." para o dono, ou "👥 Compartilhada por {nome}. Você pode editar os cantos." para quem recebeu.
+- **Evangelho (20/12/2026):** o momento não tem cantos: mostra o card do folheto (📖, "Folheto · data", título em serif 20px e "Abrir o folheto (PDF)") com ✕ para remover, e o botão "+ Escolher folheto" / "Trocar folheto". O seletor (mesmo painel ou bottom sheet do SlotPicker) lista só os evangelhos, com data em dourado, título, ↗ para abrir o PDF e [Escolher]; os mais próximos da data da missa primeiro.
 - **SlotPicker**: pré-filtrado pelo momento do slot e pelo tempo da data (chips removíveis). Para Salmo e Aclamação, filtra também pelo Ano. A busca é a mesma da listagem. "Mostrar todos os momentos" remove o filtro de momento.
 - Escolher um canto preenche o slot e avança o foco para o próximo slot vazio (o picker continua aberto no desktop, fecha no mobile).
 - Cada slot aceita vários cantos (ex.: 2 de Comunhão). Rótulos de momento extra podem ser editados ("Ação de graças", "Aspersão", "Coroação de Nossa Senhora").
@@ -566,6 +568,7 @@ Comportamento:
 - **Tela cheia:** entra sozinha no primeiro toque ou tecla (o navegador exige um gesto); se a pessoa sair, não força de novo. No **iPhone**, que não tem tela cheia pelo navegador, e como reforço no iPad, o site é **instalado na tela de início** (manifest `display: fullscreen`, ícone da torre da Catedral).
 - **Cifra / Só letra:** botão na barra superior (ícone microfone ↔ violão; desde 13/12/2026 o microfone, "para quem canta", substitui o T), lembrado no aparelho. Em "Só letra", o texto fica corrido em Inter, com espaçamento compacto entre estrofes, e o controle de tom some.
 - Sem header do site, Wake Lock ativo, paleta do Modo Missa.
+- **Evangelho:** o passo mostra o título e "Folheto da missa", e abaixo todas as páginas do PDF na largura da tela (o visor da partitura, nas cores da paleta), sem controle de tom.
 
 **Paisagem (≥ 1024×768)**
 ```
@@ -643,6 +646,7 @@ Aberto pelo botão **"Baixar PDF"** (editor e cards de Minhas Missas; desabilita
   - letra em Courier com os acordes em verde-escuro negrito sobre as sílabas, **refrão em negrito**;
   - acorde e letra nunca ficam em páginas separadas;
   - em "Só a letra", o texto é em Helvetica.
+- **Evangelho:** as páginas do folheto entram como estão, na posição do momento; no roteiro, "EVANGELHO | Folheto: {título} ..... p. 3". Essas páginas não têm o rodapé, e o canto seguinte começa em página nova.
 - **Rodapé:** nome da missa · data à esquerda e "3 / 10" à direita.
 - Enquanto gera: o botão mostra "Gerando…" com spinner. Ao terminar, o arquivo é baixado e aparece o toast "PDF pronto: missa-…pdf".
 

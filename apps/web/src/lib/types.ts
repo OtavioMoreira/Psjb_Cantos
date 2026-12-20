@@ -103,6 +103,17 @@ export interface MassSlot {
   moment: MomentId | "extra";
   label: string;
   items: MassItem[];
+  /** Só no momento "evangelho": o folheto (PDF) escolhido. Nesse momento não entram cantos. */
+  gospelId?: number | null;
+}
+
+/** Evangelho: o folheto da missa em PDF, cadastrado pelo admin (não é canto). */
+export interface Gospel {
+  id: number;
+  title: string;
+  /** yyyy-mm-dd */
+  date: string;
+  pdfUrl: string | null;
 }
 
 export interface Mass {

@@ -13,6 +13,7 @@ export type ErrorCode =
   | "MASS_CONFLICT"
   | "SONG_TAKEN"
   | "SONG_IN_USE"
+  | "GOSPEL_IN_USE"
   | "FLAG_TAKEN"
   | "NOT_CONFIGURED"
   | "UNAUTHORIZED"
@@ -43,6 +44,7 @@ const STATUS: Record<ErrorCode, number> = {
   MASS_CONFLICT: 409,
   SONG_TAKEN: 409,
   SONG_IN_USE: 409,
+  GOSPEL_IN_USE: 409,
   FLAG_TAKEN: 409,
   NOT_CONFIGURED: 501,
   INVALID_FILE: 415,

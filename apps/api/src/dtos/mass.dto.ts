@@ -6,12 +6,17 @@ const itemSchema = z.object({
   transpose: z.number().int().min(TRANSPOSE_MIN).max(TRANSPOSE_MAX).default(0),
 });
 
-const slotSchema = z.object({
-  id: z.string().trim().min(1).max(40),
-  moment: z.enum([...MOMENTS, "extra"]),
-  label: z.string().trim().min(1, "Informe o nome do momento.").max(80),
-  items: z.array(itemSchema).max(10).default([]),
-});
+const slotSchema = z
+  .object({
+    id: z.string().trim().min(1).max(40),
+    moment: z.enum([...MOMENTS, "extra"]),
+    label: z.string().trim().min(1, "Informe o nome do momento.").max(80),
+    items: z.array(itemSchema).max(10).default([]),
+    gospelId: z.number().int().positive().nullable().optional(),
+  })
+  // O Evangelho é o folheto em PDF: nele não entram cantos, e o folheto só entra nele.
+  .refine((s) => s.moment !== "evangelho" || s.items.length === 0, { message: "No Evangelho entra o folheto, não cantos.", path: ["items"] })
+  .refine((s) => s.moment === "evangelho" || s.gospelId == null, { message: "O folheto do Evangelho só entra no momento Evangelho.", path: ["gospelId"] });
 
 /** Roteiro da celebração (PDF de 1 página da equipe de liturgia). */
 const scriptItemSchema = z.object({

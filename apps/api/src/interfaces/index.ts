@@ -5,6 +5,7 @@ import type { AuditEntry, AuditEntryData, AuditTarget } from "../domain/audit.js
 import type { Mass, MassScript, MassSlot, PersonRef, SeasonId, YearId } from "../domain/mass.js";
 import type { Movement } from "../domain/movement.js";
 import type { Flag, FlagGroup, Song, SongMedia, SongSource } from "../domain/song.js";
+import type { Gospel } from "../domain/gospel.js";
 import type { Role, User, UserStatus, UserWithPassword } from "../domain/user.js";
 
 export interface CreateUserData {
@@ -128,6 +129,33 @@ export interface MassRepository {
   setShareToken(id: string, token: string | null): Promise<void>;
   /** Quantas missas usam o canto (para bloquear a exclusão). */
   countSongUsage(songId: number): Promise<number>;
+  /** Quantas missas usam o evangelho (para bloquear a exclusão). */
+  countGospelUsage(gospelId: number): Promise<number>;
+}
+
+export interface GospelData {
+  title: string;
+  date: string;
+}
+
+export interface GospelFilters {
+  q?: string;
+  /** Mais próximos desta data primeiro (yyyy-mm-dd). */
+  around?: string;
+  /** Só os que já têm PDF (o seletor da missa). */
+  withPdfOnly: boolean;
+  page: number;
+  pageSize: number;
+}
+
+export interface GospelRepository {
+  list(filters: GospelFilters): Promise<{ gospels: Gospel[]; total: number }>;
+  findById(id: number): Promise<Gospel | null>;
+  existingIds(ids: number[]): Promise<number[]>;
+  create(data: GospelData, userId: string | null): Promise<Gospel>;
+  update(id: number, data: GospelData, userId: string | null): Promise<Gospel | null>;
+  setPdf(id: number, url: string | null, userId: string | null): Promise<Gospel | null>;
+  delete(id: number): Promise<boolean>;
 }
 
 export interface FlagData {

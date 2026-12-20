@@ -1,6 +1,6 @@
 // Gera o PDF da missa no navegador (o site é estático, não há servidor).
 // O jsPDF é carregado sob demanda, só quando a pessoa pede o PDF.
-import type { Mass, Song } from "./types";
+import type { Gospel, Mass, Song } from "./types";
 import { keyLabel, transposeChord, transposeLine } from "./chords";
 import { chordRow, toBlocks, type Word } from "./sheet";
 import { BOLD, ITALIC, UNDERLINE, runs, trimStyled, type Styled } from "./inline";
@@ -75,8 +75,24 @@ function wrapPair(words: Word[], max: number, t: (c: string) => string) {
 const FONT_STYLE = ["normal", "bold", "italic", "bolditalic"] as const;
 const styleOf = (mark: number) => FONT_STYLE[(mark & BOLD ? 1 : 0) + (mark & ITALIC ? 2 : 0)];
 
-export async function generateMassPdf(mass: Mass, songsById: Map<number, Song>, opts: MassPdfOptions) {
+type Slot = Mass["slots"][number];
+type Entry =
+  | { kind: "song"; slot: Slot; item: Slot["items"][number]; song: Song }
+  /** Folheto do Evangelho: as páginas do PDF dele entram no lugar das páginas reservadas. */
+  | { kind: "gospel"; slot: Slot; gospel: Gospel; pdf: import("pdf-lib").PDFDocument };
+
+/** `gospels`: os folhetos dos momentos Evangelho (o PDF de cada um é baixado aqui). */
+export async function generateMassPdf(mass: Mass, songsById: Map<number, Song>, opts: MassPdfOptions, gospels: Gospel[] = []) {
   const { jsPDF } = await import("jspdf");
+  // Só baixa o pdf-lib (e os folhetos) se a missa tiver Evangelho.
+  const gospelDocs = new Map<number, import("pdf-lib").PDFDocument>();
+  const withPdf = gospels.filter((g) => g.pdfUrl && mass.slots.some((s) => s.gospelId === g.id));
+  const pdfLib = withPdf.length ? await import("pdf-lib") : null;
+  for (const g of withPdf) {
+    const res = await fetch(g.pdfUrl!);
+    if (!res.ok) throw new Error(`Folheto ${g.id}: HTTP ${res.status}`);
+    gospelDocs.set(g.id, await pdfLib!.PDFDocument.load(await res.arrayBuffer(), { ignoreEncryption: true }));
+  }
   const doc = new jsPDF({ unit: "mm", format: "a4" });
   const size = FONT_PT[opts.size];
   const lineH = size * PT * 1.28;
@@ -129,9 +145,16 @@ export async function generateMassPdf(mass: Mass, songsById: Map<number, Song>, 
     return false;
   };
 
-  const items = mass.slots.flatMap((slot) =>
-    slot.items.map((item) => ({ slot, item, song: songsById.get(item.songId) })).filter((x) => x.song),
-  ) as { slot: Mass["slots"][number]; item: Mass["slots"][number]["items"][number]; song: Song }[];
+  const byGospel = new Map(gospels.map((g) => [g.id, g]));
+  const items: Entry[] = mass.slots.flatMap((slot): Entry[] => {
+    const g = slot.gospelId ? byGospel.get(slot.gospelId) : undefined;
+    const pdf = g && gospelDocs.get(g.id);
+    if (g && pdf) return [{ kind: "gospel", slot, gospel: g, pdf }];
+    return slot.items.flatMap((item): Entry[] => {
+      const song = songsById.get(item.songId);
+      return song ? [{ kind: "song", slot, item, song }] : [];
+    });
+  });
 
   /* ---------- Capa e roteiro ---------- */
   color(COLOR.gold);
@@ -166,14 +189,18 @@ export async function generateMassPdf(mass: Mass, songsById: Map<number, Song>, 
   y += 8;
   // As páginas de cada canto só são conhecidas depois; guardamos onde escrever.
   const indexRows: { page: number; y: number }[] = [];
-  items.forEach(({ slot, song }, i) => {
+  items.forEach((entry, i) => {
+    const { slot } = entry;
     ensure(8);
     doc.setFont("helvetica", "bold").setFontSize(8.5);
     color(COLOR.gold);
     doc.text(clean(`${i + 1}. ${slot.label.toUpperCase()}`), PAGE.margin, y);
     doc.setFont("helvetica", "normal").setFontSize(11);
     color(COLOR.ink);
-    const title = clean(`${song.title}${song.number != null ? `  (${formatNumber(song.number)})` : ""}`);
+    const title =
+      entry.kind === "gospel"
+        ? clean(`Folheto: ${entry.gospel.title}`)
+        : clean(`${entry.song.title}${entry.song.number != null ? `  (${formatNumber(entry.song.number)})` : ""}`);
     doc.text(doc.splitTextToSize(title, width - 60)[0], PAGE.margin + 48, y);
     indexRows.push({ page: doc.getNumberOfPages(), y });
     y += 7;
@@ -186,8 +213,21 @@ export async function generateMassPdf(mass: Mass, songsById: Map<number, Song>, 
 
   /* ---------- Cantos ---------- */
   const songPages: number[] = [];
-  items.forEach(({ slot, item, song }, i) => {
-    if (i === 0 || opts.pagePerSong) {
+  // Páginas reservadas para cada folheto (número da página no PDF final → página do folheto).
+  const reserved: { page: number; gospel: number; index: number }[] = [];
+  items.forEach((entry, i) => {
+    const { slot } = entry;
+    if (entry.kind === "gospel") {
+      songPages.push(doc.getNumberOfPages() + 1);
+      for (let k = 0; k < entry.pdf.getPageCount(); k++) {
+        doc.addPage();
+        reserved.push({ page: doc.getNumberOfPages(), gospel: entry.gospel.id, index: k });
+      }
+      return;
+    }
+    const { item, song } = entry;
+    // Depois de um folheto, o canto seguinte sempre começa numa página nova (a do folheto é dele).
+    if (i === 0 || opts.pagePerSong || items[i - 1].kind === "gospel") {
       doc.addPage();
       y = PAGE.top;
     } else {
@@ -294,7 +334,9 @@ export async function generateMassPdf(mass: Mass, songsById: Map<number, Song>, 
   });
   const total = doc.getNumberOfPages();
   const footer = clean(`${mass.name || "Missa"}${mass.date ? `  ·  ${mass.date.split("-").reverse().join("/")}` : ""}`);
+  const isReserved = new Set(reserved.map((r) => r.page));
   for (let p = 1; p <= total; p++) {
+    if (isReserved.has(p)) continue;
     doc.setPage(p);
     doc.setDrawColor(COLOR.line[0], COLOR.line[1], COLOR.line[2]).line(PAGE.margin, PAGE.h - 13, PAGE.w - PAGE.margin, PAGE.h - 13);
     doc.setFont("helvetica", "normal").setFontSize(8.5);
@@ -304,6 +346,28 @@ export async function generateMassPdf(mass: Mass, songsById: Map<number, Song>, 
   }
 
   const filename = `missa-${slug(mass.name || "missa")}${mass.date ? `-${mass.date}` : ""}.pdf`;
-  doc.save(filename);
+  if (!reserved.length || !pdfLib) {
+    doc.save(filename);
+    return filename;
+  }
+
+  // Troca as páginas reservadas pelas do folheto, na mesma posição.
+  const out = await pdfLib.PDFDocument.load(doc.output("arraybuffer"));
+  for (const [id, src] of gospelDocs) {
+    const mine = reserved.filter((r) => r.gospel === id);
+    if (!mine.length) continue;
+    const copied = await out.copyPages(src, mine.map((r) => r.index));
+    mine.forEach((r, k) => {
+      out.removePage(r.page - 1);
+      out.insertPage(r.page - 1, copied[k]);
+    });
+  }
+  const bytes = await out.save();
+  const url = URL.createObjectURL(new Blob([bytes as BlobPart], { type: "application/pdf" }));
+  const a = document.createElement("a");
+  a.href = url;
+  a.download = filename;
+  a.click();
+  setTimeout(() => URL.revokeObjectURL(url), 10_000);
   return filename;
 }

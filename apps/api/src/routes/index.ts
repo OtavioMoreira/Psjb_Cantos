@@ -2,6 +2,7 @@ import type { FastifyInstance } from "fastify";
 import type { Container } from "../container.js";
 import { AdminUserController } from "../controllers/AdminUserController.js";
 import { AuthController } from "../controllers/AuthController.js";
+import { GospelController } from "../controllers/GospelController.js";
 import { ImportController } from "../controllers/ImportController.js";
 import { MassController } from "../controllers/MassController.js";
 import { MovementController } from "../controllers/MovementController.js";
@@ -28,6 +29,7 @@ export async function routes(app: FastifyInstance, { container }: { container: C
   const masses = new MassController(container);
   const songs = new SongController(container);
   const imports = new ImportController(container);
+  const gospels = new GospelController(container);
   const isAuthenticated = authenticate(container.tokens);
 
   await app.register(healthRoutes);
@@ -79,6 +81,10 @@ export async function routes(app: FastifyInstance, { container }: { container: C
     logged.post("/masses/:id/share-link", masses.createLink);
     logged.delete("/masses/:id/share-link", masses.revokeLink);
     logged.post("/masses/join", strict(30), masses.join);
+
+    // Evangelhos (folheto da missa): só quem está logado, e só os que já têm PDF.
+    logged.get("/gospels", gospels.list);
+    logged.get("/gospels/:id", gospels.get);
   });
 
   // Gestão: só o papel admin
@@ -112,6 +118,14 @@ export async function routes(app: FastifyInstance, { container }: { container: C
     adminScope.post("/songs/:id/files/:kind/upload", songs.uploadTicket);
     adminScope.put("/songs/:id/files/:kind/blob", songs.attachUpload);
     adminScope.delete("/songs/:id/files/:kind", songs.removeFile);
+
+    adminScope.get("/gospels", gospels.adminList);
+    adminScope.post("/gospels", gospels.create);
+    adminScope.patch("/gospels/:id", gospels.patch);
+    adminScope.delete("/gospels/:id", gospels.remove);
+    adminScope.put("/gospels/:id/pdf", gospels.uploadPdf);
+    adminScope.post("/gospels/:id/pdf/upload", gospels.uploadTicket);
+    adminScope.put("/gospels/:id/pdf/blob", gospels.attachUpload);
 
     adminScope.post("/flags", songs.createFlag);
     adminScope.put("/flags/:id", songs.updateFlag);

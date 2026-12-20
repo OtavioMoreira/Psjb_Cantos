@@ -11,9 +11,10 @@ import { toast } from "@/components/ui/Toast";
 import { MassPdfButton } from "./MassPdfButton";
 import { ShareMassButton, SharedAvatars } from "./ShareMass";
 import { massEditUrl, massModeUrl } from "@/lib/routes";
+import { slotFilled } from "@/lib/massContent";
 
 export function massProgress(m: Mass) {
-  const filled = m.slots.filter((s) => s.items.length > 0).length;
+  const filled = m.slots.filter(slotFilled).length;
   const songs = m.slots.reduce((n, s) => n + s.items.length, 0);
   return { filled, total: m.slots.length, songs };
 }

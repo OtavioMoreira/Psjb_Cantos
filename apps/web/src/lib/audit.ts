@@ -1,7 +1,7 @@
 // Texto das entradas da auditoria (Admin › Auditoria). A API grava códigos estáveis ("user.block");
 // aqui eles viram frases: "Padre João bloqueou Maria Souza".
 
-export type AuditTarget = "user" | "movement" | "song" | "flag" | "site" | "import";
+export type AuditTarget = "user" | "movement" | "song" | "flag" | "site" | "import" | "gospel";
 
 export interface AuditEntry {
   id: number;
@@ -26,6 +26,7 @@ const FIELD: Record<string, string> = {
   roles: "papel",
   number: "número",
   title: "título",
+  date: "data",
   composer: "autor",
   key: "tom",
   lyrics: "letra",
@@ -58,6 +59,10 @@ const VERB: Record<string, string> = {
   "song.delete": "excluiu o canto {t}",
   "song.upload-file": "enviou {kind} de {t}",
   "song.remove-file": "removeu {kind} de {t}",
+  "gospel.create": "cadastrou o evangelho {t}",
+  "gospel.update": "editou o evangelho {t}",
+  "gospel.delete": "excluiu o evangelho {t}",
+  "gospel.upload-pdf": "enviou o PDF do evangelho {t}",
   "flag.create": "criou a flag {t}",
   "flag.update": "editou a flag {t}",
   "flag.delete": "excluiu a flag {t}",

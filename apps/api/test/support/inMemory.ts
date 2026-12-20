@@ -6,8 +6,12 @@ import type { Mass } from "../../src/domain/mass.js";
 import type { AuditEntry, AuditEntryData } from "../../src/domain/audit.js";
 import type { Movement } from "../../src/domain/movement.js";
 import type { Flag, Song } from "../../src/domain/song.js";
+import type { Gospel } from "../../src/domain/gospel.js";
 import type { User, UserWithPassword } from "../../src/domain/user.js";
 import type {
+  GospelData,
+  GospelFilters,
+  GospelRepository,
   AuthToken,
   AuthTokenPurpose,
   AuthTokenRepository,
@@ -295,6 +299,56 @@ export class InMemoryMasses implements MassRepository {
   }
   async countSongUsage(songId: number) {
     return this.rows.filter((m) => m.slots.some((s) => s.items.some((i) => i.songId === songId))).length;
+  }
+  async countGospelUsage(gospelId: number) {
+    return this.rows.filter((m) => m.slots.some((s) => s.gospelId === gospelId)).length;
+  }
+}
+
+export class InMemoryGospels implements GospelRepository {
+  rows: Gospel[] = [];
+  private seq = 0;
+  async list(f: GospelFilters) {
+    const day = (d: string) => Date.parse(`${d}T12:00:00Z`) / 86_400_000;
+    const norm = (t: string) => t.normalize("NFD").replace(/\p{M}/gu, "").toLowerCase();
+    const all = this.rows
+      .filter((g) => !f.withPdfOnly || g.pdfUrl)
+      .filter((g) => !f.q || norm(g.title).includes(norm(f.q)))
+      .sort((a, b) =>
+        f.around
+          ? Math.abs(day(a.date) - day(f.around)) - Math.abs(day(b.date) - day(f.around)) || b.date.localeCompare(a.date) || b.id - a.id
+          : b.date.localeCompare(a.date) || b.id - a.id,
+      );
+    return { gospels: all.slice((f.page - 1) * f.pageSize, f.page * f.pageSize).map((g) => structuredClone(g)), total: all.length };
+  }
+  async findById(id: number) {
+    const g = this.rows.find((x) => x.id === id);
+    return g ? structuredClone(g) : null;
+  }
+  async existingIds(ids: number[]) {
+    return ids.filter((id) => this.rows.some((g) => g.id === id));
+  }
+  async create(d: GospelData) {
+    const g: Gospel = { id: ++this.seq, ...d, pdfUrl: null, createdAt: new Date(), updatedAt: new Date() };
+    this.rows.push(g);
+    return structuredClone(g);
+  }
+  async update(id: number, d: GospelData) {
+    const g = this.rows.find((x) => x.id === id);
+    if (!g) return null;
+    Object.assign(g, d, { updatedAt: new Date() });
+    return structuredClone(g);
+  }
+  async setPdf(id: number, url: string | null) {
+    const g = this.rows.find((x) => x.id === id);
+    if (!g) return null;
+    Object.assign(g, { pdfUrl: url, updatedAt: new Date() });
+    return structuredClone(g);
+  }
+  async delete(id: number) {
+    const before = this.rows.length;
+    this.rows = this.rows.filter((g) => g.id !== id);
+    return this.rows.length < before;
   }
 }
 
@@ -648,6 +702,7 @@ export function makeTestContainer(envOverrides: Record<string, string> = {}) {
     movements: InMemoryMovements;
     masses: InMemoryMasses;
     songs: InMemorySongs;
+    gospels: InMemoryGospels;
     flags: InMemoryFlags;
     site: FakePublisher;
     storage: MemoryStorage;
@@ -668,6 +723,7 @@ export function makeTestContainer(envOverrides: Record<string, string> = {}) {
     movements,
     masses: new InMemoryMasses(users),
     songs: new InMemorySongs(flags),
+    gospels: new InMemoryGospels(),
     flags,
     site: new FakePublisher(),
     psalmSource: new FakePsalmSource(),

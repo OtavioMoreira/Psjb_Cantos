@@ -1,7 +1,7 @@
 // Registro de auditoria: quem fez o quê na área de administração. Regras em
 // .claude/skills/psjb-regras-de-negocio §12.
 
-export const AUDIT_TARGETS = ["user", "movement", "song", "flag", "site", "import"] as const;
+export const AUDIT_TARGETS = ["user", "movement", "song", "flag", "site", "import", "gospel"] as const;
 export type AuditTarget = (typeof AUDIT_TARGETS)[number];
 
 export interface AuditEntry {

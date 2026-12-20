@@ -43,6 +43,12 @@ export const AUDIT_RULES: Record<string, Rule> = {
   "POST /songs/:id/files/:kind/upload": { action: "song.upload-token", target: "song", skip: true },
   "PUT /songs/:id/files/:kind/blob": { action: "song.upload-file", target: "song", details: (_b, p) => ({ kind: p.kind, direct: true }) },
   "DELETE /songs/:id/files/:kind": { action: "song.remove-file", target: "song", details: (_b, p) => ({ kind: p.kind }) },
+  "POST /gospels": { action: "gospel.create", target: "gospel" },
+  "PATCH /gospels/:id": { action: "gospel.update", target: "gospel", details: fieldsOf },
+  "DELETE /gospels/:id": { action: "gospel.delete", target: "gospel" },
+  "PUT /gospels/:id/pdf": { action: "gospel.upload-pdf", target: "gospel" },
+  "POST /gospels/:id/pdf/upload": { action: "gospel.upload-token", target: "gospel", skip: true },
+  "PUT /gospels/:id/pdf/blob": { action: "gospel.upload-pdf", target: "gospel", details: () => ({ direct: true }) },
   "POST /flags": { action: "flag.create", target: "flag" },
   "PUT /flags/:id": { action: "flag.update", target: "flag" },
   "DELETE /flags/:id": { action: "flag.delete", target: "flag" },
@@ -56,7 +62,7 @@ function labelFrom(payload: unknown): string | null {
   if (typeof payload !== "string" || !payload.startsWith("{")) return null;
   try {
     const json = JSON.parse(payload) as Record<string, { name?: string; title?: string } | undefined>;
-    const entity = json.user ?? json.song ?? json.flag ?? json.movement ?? json.item;
+    const entity = json.user ?? json.song ?? json.gospel ?? json.flag ?? json.movement ?? json.item;
     return entity?.name ?? entity?.title ?? null;
   } catch {
     return null;
@@ -89,7 +95,7 @@ export function registerAudit(scope: FastifyInstance, c: Container) {
       // Criação: o id vem na resposta.
       try {
         const json = JSON.parse(String(payload)) as Record<string, { id?: string | number } | undefined>;
-        const entity = json.user ?? json.song ?? json.flag ?? json.movement;
+        const entity = json.user ?? json.song ?? json.gospel ?? json.flag ?? json.movement;
         targetId = entity?.id != null ? String(entity.id) : null;
       } catch {
         /* resposta sem JSON */

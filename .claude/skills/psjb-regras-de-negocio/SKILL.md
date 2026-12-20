@@ -64,7 +64,7 @@ A categoria única do site antigo virou **4 eixos independentes**, e um canto po
 - **Filtro** `GET /api/songs?flags=1,2,3`: mesma regra do site, OU dentro do grupo e E entre grupos. A busca `q` ignora acento (`unaccent`) e, se for só número, procura pelo número do canto.
 
 Os eixos:
-- **Momento da Missa:** Velas, Entrada, Ato Penitencial, Glória, Salmo, Aclamação, Evangelho (20/12/2026), Preces da Comunidade, Ofertório, Prece Eucarística (19/12/2026), Santo, Cordeiro, Comunhão, Saída.
+- **Momento da Missa:** Velas, Entrada, Ato Penitencial, Glória, Salmo, Aclamação, Preces da Comunidade, Ofertório, Prece Eucarística (19/12/2026), Santo, Cordeiro, Comunhão, Saída.
 - **Tempo litúrgico** (cada um com sua cor):
 
   | Tempo | Cor |
@@ -126,7 +126,15 @@ Os eixos:
 - **Home:** mostra o "Tempo atual · Ano X", recalculado a cada build (o deploy roda diariamente).
 
 ## 7. Monte sua Missa
-- **Momentos padrão, nesta ordem:** Velas, Entrada, Ato Penitencial, Glória, Salmo, Aclamação, **Evangelho** (20/12/2026, logo depois da Aclamação; flag `momento`/`evangelho`, migration 017; por enquanto sem cantos, como a Prece Eucarística), Preces da Comunidade, Ofertório, **Prece Eucarística** (19/12/2026; não vai ter cantos: o conteúdo dessa seção será definido depois, 20/12/2026), **Santo, Cordeiro** (10/12/2026), Comunhão, Saída. Missas criadas antes continuam com os momentos que tinham (o momento que faltar entra como canto adicional). No banco, a Prece Eucarística é a flag `momento`/`prece-eucaristica` (migration 016); nenhum canto do repertório está marcado com ela ainda: a equipe marca no admin.
+- **Momentos padrão, nesta ordem:** Velas, Entrada, Ato Penitencial, Glória, Salmo, Aclamação, **Evangelho** (20/12/2026, logo depois da Aclamação; **não é canto**: é o folheto da missa em PDF, ver abaixo), Preces da Comunidade, Ofertório, **Prece Eucarística** (19/12/2026; não vai ter cantos: o conteúdo dessa seção será definido depois, 20/12/2026), **Santo, Cordeiro** (10/12/2026), Comunhão, Saída. Missas criadas antes continuam com os momentos que tinham (o momento que faltar entra como canto adicional). No banco, a Prece Eucarística é a flag `momento`/`prece-eucaristica` (migration 016); nenhum canto do repertório está marcado com ela ainda: a equipe marca no admin.
+- **Evangelho (20/12/2026): o folheto da missa em PDF.** Não é canto nem flag de canto: fica numa tabela própria (`gospels`, migration 017) com **título, data e PDF**, e só aparece no momento Evangelho (`slots[].gospelId`).
+  - **Quem cadastra:** só admin, em **Admin › Evangelhos** (`/painel/admin/evangelhos`): título, data da missa e o PDF (até 25 MB; acima de 4 MB vai direto ao Blob, como nos cantos; o tipo é conferido pelos bytes). Editar troca título e data e, se vier, o PDF (o anterior é apagado). Evangelho que está em alguma missa não é excluído (409 `GOSPEL_IN_USE`). Sem PDF, não aparece nas missas.
+  - **Quem vê:** só quem está logado (`GET /api/gospels`, `/api/gospels/:id`), inclusive quem recebeu a missa compartilhada. Fora do repertório público e dos filtros.
+  - **Na missa:** **um folheto só** por momento Evangelho (escolher outro troca; remover tem "Desfazer"). O seletor mostra **só evangelhos**, os mais próximos da data da missa primeiro, com busca pelo título. No Evangelho **não entram cantos** (a API recusa), e o folheto não entra em outro momento. Conta como momento preenchido. Na demonstração (sem API), o seletor avisa "Disponível na versão com servidor".
+  - **Modo Missa:** o Evangelho é um passo da sequência e mostra **todas as páginas do PDF** na largura da tela (o mesmo visor da partitura, com as cores da paleta), sem tom. Sem internet, avisa que não deu para abrir o folheto.
+  - **PDF da missa:** as **páginas do folheto entram no PDF**, na posição do Evangelho (com o número de página certo no roteiro da 1ª página; sem o rodapé da missa nessas páginas). O canto seguinte sempre começa em página nova. Juntado no navegador com o pdf-lib, carregado só quando a missa tem Evangelho.
+  - **Roteiro da celebração:** o item "Evangelho" é texto ("*(cf. folheto)*"), não lista cantos (não sai "LIVRE").
+  - **Edição ao mesmo tempo:** o folheto vale como um campo do momento: vale o lado que trocou.
 - **Cantos adicionais:** momentos extras com nome livre (ex.: "Ação de graças", "Coroação de Nossa Senhora").
 - **Mais de um canto por momento:** permitido (ex.: 2 de Comunhão).
 - **Cabeçalho da missa:**

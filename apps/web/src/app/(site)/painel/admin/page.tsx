@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import { useEffect, useState } from "react";
-import { BookOpen, ChevronRight, Flag, History, Music, UserCog, Users } from "lucide-react";
+import { BookOpen, BookOpenText, ChevronRight, Flag, History, Music, UserCog, Users } from "lucide-react";
 import { api, API_ENABLED } from "@/lib/api";
 import { AdminGuard, AdminTitle } from "@/components/admin/AdminShell";
 
@@ -58,6 +58,7 @@ function AdminHome() {
       badge: counts?.pending ? `${counts.pending} aguardando ativação` : null,
     },
     { href: "/painel/admin/cantos", title: "Cantos", Icon: Music, text: "Letra e cifra, flags, PDF e áudio. Publicar no site.", stat: API_ENABLED ? `${n(counts?.songs)} cantos` : "Com servidor" },
+    { href: "/painel/admin/evangelhos", title: "Evangelhos", Icon: BookOpenText, text: "O folheto da missa em PDF, que entra no momento Evangelho.", stat: API_ENABLED ? "Título, data e PDF" : "Com servidor" },
     { href: "/painel/admin/flags", title: "Flags", Icon: Flag, text: "Momentos, tempos, anos (A, B, C) e temas dos cantos.", stat: API_ENABLED ? `${n(counts?.flags)} flags` : "Com servidor" },
     {
       href: "/painel/admin/salmos",

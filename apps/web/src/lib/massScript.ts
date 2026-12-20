@@ -74,7 +74,8 @@ export function defaultScript(mass: Mass): MassScript {
       text("Liturgia da Palavra"),
       ...maybe("Salmo", "salmo"),
       ...maybe("Aclamação", "aclamacao", "*(cf. material da diocese)*"),
-      ...maybe("Evangelho", "evangelho"),
+      // O Evangelho não tem cantos (é o folheto da missa): entra como texto, para não sair "LIVRE".
+      ...(slot("evangelho").length ? [text("Evangelho", "*(cf. folheto)*")] : []),
       text("Creio", "*durante o Creio o leitor das preces já se posiciona no ambão!*"),
       text(
         "Preces da Comunidade",

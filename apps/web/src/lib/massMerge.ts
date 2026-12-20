@@ -32,7 +32,18 @@ function mergeSlots(base: MassSlot[], local: MassSlot[], server: MassSlot[]): Ma
     const l = find(local, id);
     const s = find(server, id);
     if (l && s) {
-      result.set(id, b ? { ...l, label: pick(b.label, l.label, s.label), items: mergeItems(b.items, l.items, s.items) } : l);
+      if (!b) {
+        result.set(id, l);
+        continue;
+      }
+      // Folheto do Evangelho: como um campo, vale o lado que mudou.
+      const gospelId = pick(b.gospelId ?? null, l.gospelId ?? null, s.gospelId ?? null);
+      result.set(id, {
+        ...l,
+        label: pick(b.label, l.label, s.label),
+        items: mergeItems(b.items, l.items, s.items),
+        ...(gospelId !== (l.gospelId ?? null) ? { gospelId } : {}),
+      });
     } else if (l) {
       // Não existe lá: ou é novo aqui, ou a outra pessoa removeu. Removido sem mudança daqui, some.
       if (!b || !same(l, b)) result.set(id, l);

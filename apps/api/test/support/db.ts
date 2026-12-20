@@ -11,6 +11,7 @@ import { PgImportRepository } from "../../src/repositories/PgImportRepository.js
 import { PgMassRepository } from "../../src/repositories/PgMassRepository.js";
 import { PgMovementRepository } from "../../src/repositories/PgMovementRepository.js";
 import { PgSessionRepository } from "../../src/repositories/PgSessionRepository.js";
+import { PgGospelRepository } from "../../src/repositories/PgGospelRepository.js";
 import { PgSongRepository } from "../../src/repositories/PgSongRepository.js";
 import { PgUserRepository } from "../../src/repositories/PgUserRepository.js";
 import type { Role, UserStatus } from "../../src/domain/user.js";
@@ -31,6 +32,7 @@ export function useTestDb() {
     movements: new PgMovementRepository(pool),
     masses: new PgMassRepository(pool),
     songs: new PgSongRepository(pool),
+    gospels: new PgGospelRepository(pool),
     flags: new PgFlagRepository(pool),
     authTokens: new PgAuthTokenRepository(pool),
     trustedDevices: new PgTrustedDeviceRepository(pool),
@@ -42,7 +44,7 @@ export function useTestDb() {
   };
 
   beforeEach(async () => {
-    await pool.query("TRUNCATE users, user_roles, sessions, auth_tokens, trusted_devices, movements, masses, mass_shares, songs, flags, song_flags, import_items, import_runs, audit_log, rate_limits RESTART IDENTITY CASCADE");
+    await pool.query("TRUNCATE users, user_roles, sessions, auth_tokens, trusted_devices, movements, masses, mass_shares, songs, gospels, flags, song_flags, import_items, import_runs, audit_log, rate_limits RESTART IDENTITY CASCADE");
   });
   afterAll(() => pool.end());
 

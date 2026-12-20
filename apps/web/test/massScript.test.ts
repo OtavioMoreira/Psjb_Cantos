@@ -39,6 +39,20 @@ describe("Roteiro da celebração", () => {
     expect(s.items.find((i) => i.title === "Preces da Comunidade")?.boxed).toBe(true);
   });
 
+  it("Evangelho entra como texto (é o folheto, não tem canto), depois da Aclamação", () => {
+    const withGospel: Mass = {
+      ...mass,
+      slots: [...mass.slots.slice(0, 2), { id: "a", moment: "aclamacao", label: "Aclamação", items: [] }, { id: "ev", moment: "evangelho", label: "Evangelho", items: [], gospelId: 3 }, ...mass.slots.slice(2)],
+    };
+    const s = defaultScript(withGospel);
+    const ev = s.items.find((i) => i.title === "Evangelho");
+    expect(ev).toMatchObject({ kind: "texto", slotIds: [] });
+    const titles = s.items.map((i) => i.title);
+    expect(titles.indexOf("Aclamação")).toBeLessThan(titles.indexOf("Evangelho"));
+    expect(titles.indexOf("Evangelho")).toBeLessThan(titles.indexOf("Creio"));
+    expect(defaultScript(mass).items.some((i) => i.title === "Evangelho")).toBe(false);
+  });
+
   it("números dos cantos com 2 dígitos, na ordem do momento; sem número, entra o título", () => {
     const s = defaultScript(mass);
     const refs = (title: string) => songRefs(s.items.find((i) => i.title === title)!, mass, byId);

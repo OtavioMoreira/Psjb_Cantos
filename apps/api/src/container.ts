@@ -42,6 +42,17 @@ import {
   UploadSongFileAction,
 } from "./actions/songs/SongActions.js";
 import { AttachSongUploadAction, CreateSongUploadAction } from "./actions/songs/DirectUploadActions.js";
+import {
+  AttachGospelUploadAction,
+  CreateGospelAction,
+  CreateGospelUploadAction,
+  DeleteGospelAction,
+  GetGospelAction,
+  ListGospelsAction,
+  UpdateGospelAction,
+  UploadGospelPdfAction,
+} from "./actions/gospels/GospelActions.js";
+import { PgGospelRepository } from "./repositories/PgGospelRepository.js";
 import { GetSiteStatusAction, PublishSiteAction } from "./actions/songs/PublishSiteAction.js";
 import { PgSiteStateRepository } from "./repositories/PgSiteStateRepository.js";
 import { CleanupAction } from "./actions/maintenance/CleanupAction.js";
@@ -65,6 +76,7 @@ import type {
   EmailSender,
   FileStorage,
   FlagRepository,
+  GospelRepository,
   MassRepository,
   MovementRepository,
   PasswordHasher,
@@ -108,6 +120,7 @@ export interface Adapters {
   movements: MovementRepository;
   masses: MassRepository;
   songs: SongRepository;
+  gospels: GospelRepository;
   flags: FlagRepository;
   site: SitePublisher;
   psalmSource: PsalmSource;
@@ -184,6 +197,14 @@ export function buildContainer(env: Env, adapters: Adapters) {
       removeSongFile: new RemoveSongFileAction(deps),
       createSongUpload: new CreateSongUploadAction(deps),
       attachSongUpload: new AttachSongUploadAction(deps),
+      listGospels: new ListGospelsAction(deps),
+      getGospel: new GetGospelAction(deps),
+      createGospel: new CreateGospelAction(deps),
+      updateGospel: new UpdateGospelAction(deps),
+      deleteGospel: new DeleteGospelAction(deps),
+      uploadGospelPdf: new UploadGospelPdfAction(deps),
+      createGospelUpload: new CreateGospelUploadAction(deps),
+      attachGospelUpload: new AttachGospelUploadAction(deps),
       listFlags: new ListFlagsAction(deps),
       createFlag: new CreateFlagAction(deps),
       updateFlag: new UpdateFlagAction(deps),
@@ -221,6 +242,7 @@ export function createAdapters(env: Env): Adapters & { pool: Pool } {
     movements: new PgMovementRepository(pool),
     masses: new PgMassRepository(pool),
     songs: new PgSongRepository(pool),
+    gospels: new PgGospelRepository(pool),
     flags: new PgFlagRepository(pool),
     site: new DeployHookPublisher(env.SITE_DEPLOY_HOOK_URL),
     psalmSource: new DioceseMontenegroSource(env.PSALM_SOURCE_URL),

@@ -108,3 +108,30 @@ describe("Envio direto ao Blob (arquivos acima de 4 MB)", () => {
     expect(res.json()).toEqual({ mode: "server", maxBytes: 4 * 1024 * 1024 });
   });
 });
+
+describe("Envio direto do PDF do Evangelho", () => {
+  const call = (method: "POST" | "PUT", url: string, payload: object) =>
+    app.inject({ method, url: `/api/admin/gospels${url}`, headers: { authorization: `Bearer ${token}` }, payload });
+
+  it("token preso ao caminho deste evangelho; confere os bytes e recusa arquivo de outro lugar", async () => {
+    const id = (await call("POST", "", { title: "Natal", date: "2026-12-25" })).json().gospel.id;
+    const ticket = (await call("POST", `/${id}/pdf/upload`, { contentType: "application/pdf", size: 6_000_000 })).json();
+    expect(ticket.pathname).toMatch(new RegExp(`^gospels/${id}/folheto-[0-9a-f-]{36}\\.pdf$`));
+    expect((await call("POST", `/${id}/pdf/upload`, { contentType: "audio/mpeg", size: 10 })).statusCode).toBe(400);
+
+    const url = await blob.put(ticket.pathname, Buffer.from("%PDF-1.7 grande"));
+    const res = await call("PUT", `/${id}/pdf/blob`, { url });
+    expect(res.statusCode).toBe(200);
+    expect(res.json().gospel.pdfUrl).toBe(url);
+
+    // Caminho de um canto, não deste evangelho.
+    const other = await blob.put(`songs/${songId}/cifra-pdf-00000000-0000-0000-0000-000000000000.pdf`, Buffer.from("%PDF-1.7"));
+    expect((await call("PUT", `/${id}/pdf/blob`, { url: other })).statusCode).toBe(400);
+
+    // Bytes que não são PDF: apaga e recusa.
+    const t2 = (await call("POST", `/${id}/pdf/upload`, { contentType: "application/pdf", size: 10 })).json();
+    const fake = await blob.put(t2.pathname, Buffer.from("ID3 não é pdf"));
+    expect((await call("PUT", `/${id}/pdf/blob`, { url: fake })).statusCode).toBe(415);
+    expect(blob.deleted).toContain(fake);
+  });
+});

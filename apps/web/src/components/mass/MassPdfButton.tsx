@@ -8,6 +8,8 @@ import { loadSongIndex } from "@/lib/useSongIndex";
 import type { MassPdfOptions } from "@/lib/massPdf";
 import { Modal } from "@/components/ui/Modal";
 import { Button } from "@/components/ui/Button";
+import { contentCount, gospelIdsOf } from "@/lib/massContent";
+import { loadGospel } from "@/lib/gospels";
 import { toast } from "@/components/ui/Toast";
 
 /** Botão "Baixar PDF" da missa: para imprimir ou ter tudo na ordem sem internet. */
@@ -16,13 +18,18 @@ export function MassPdfButton({ mass, className = "", compact = false }: { mass:
   const [open, setOpen] = useState(false);
   const [busy, setBusy] = useState(false);
   const [opts, setOpts] = useState<Omit<MassPdfOptions, "preferFlats">>({ chords: true, size: "M", pagePerSong: true });
-  const count = mass.slots.reduce((n, s) => n + s.items.length, 0);
+  const count = contentCount(mass);
+  const gospels = mass.slots.filter((s) => s.gospelId).length;
 
   const generate = async () => {
     setBusy(true);
     try {
-      const [songs, { generateMassPdf }] = await Promise.all([loadSongIndex(), import("@/lib/massPdf")]);
-      const file = await generateMassPdf(mass, new Map(songs.map((s) => [s.id, s])), { ...opts, preferFlats: prefs.preferFlats });
+      const [songs, { generateMassPdf }, gospels] = await Promise.all([
+        loadSongIndex(),
+        import("@/lib/massPdf"),
+        Promise.all(gospelIdsOf(mass).map(loadGospel)),
+      ]);
+      const file = await generateMassPdf(mass, new Map(songs.map((s) => [s.id, s])), { ...opts, preferFlats: prefs.preferFlats }, gospels.filter((g) => g !== null));
       toast(`PDF pronto: ${file}`);
       setOpen(false);
     } catch {
@@ -40,7 +47,7 @@ export function MassPdfButton({ mass, className = "", compact = false }: { mass:
       <button
         onClick={() => setOpen(true)}
         disabled={count === 0}
-        title={count === 0 ? "Escolha ao menos um canto" : "Baixar a missa em PDF"}
+        title={count === 0 ? "Escolha ao menos um canto ou o folheto" : "Baixar a missa em PDF"}
         className={`inline-flex min-h-11 items-center gap-2 rounded-[10px] border border-primary px-4 text-sm font-semibold text-primary hover:bg-primary-soft disabled:opacity-50 ${className}`}
       >
         <FileDown size={18} /> {compact ? "PDF" : <><span className="lg:hidden">PDF</span><span className="hidden lg:inline">Baixar PDF</span></>}
@@ -62,8 +69,8 @@ export function MassPdfButton({ mass, className = "", compact = false }: { mass:
           }
         >
           <p className="text-sm text-ink-muted">
-            <strong className="text-ink">{mass.name || "Missa"}</strong>: {count} {count === 1 ? "canto" : "cantos"} na ordem da missa, com
-            roteiro na primeira página. Serve para imprimir ou para abrir sem internet.
+            <strong className="text-ink">{mass.name || "Missa"}</strong>: {count - gospels} {count - gospels === 1 ? "canto" : "cantos"}
+            {gospels > 0 && " e o folheto do Evangelho"} na ordem da missa, com roteiro na primeira página. Serve para imprimir ou para abrir sem internet.
           </p>
           <div className="mt-5 space-y-5">
             <fieldset>

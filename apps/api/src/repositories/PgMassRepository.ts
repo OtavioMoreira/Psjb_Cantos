@@ -177,4 +177,11 @@ export class PgMassRepository implements MassRepository {
     );
     return Number(rows[0].n);
   }
+
+  async countGospelUsage(gospelId: number) {
+    const { rows } = await this.pool.query<{ n: string }>(`SELECT count(*) AS n FROM masses WHERE slots @> $1::jsonb`, [
+      JSON.stringify([{ gospelId }]),
+    ]);
+    return Number(rows[0].n);
+  }
 }

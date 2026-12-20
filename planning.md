@@ -215,7 +215,7 @@ Estado do cliente em `localStorage`:
 - ✅ **Trocar o e-mail** (com a API): pede a senha, manda o link para o endereço novo e só troca depois da confirmação; o antigo recebe um aviso.
 
 ### E5. Monte sua Missa ✅ (salva no aparelho)
-- ✅ Os 14 momentos padrão, na ordem: Velas, Entrada, Ato Penitencial, Glória, Salmo, Aclamação, Evangelho (20/12/2026), Preces da Comunidade, Ofertório, Prece Eucarística (19/12/2026), Santo, Cordeiro (10/12/2026), Comunhão e Saída.
+- ✅ Os 14 momentos padrão, na ordem: Velas, Entrada, Ato Penitencial, Glória, Salmo, Aclamação, Evangelho (20/12/2026: o folheto em PDF, não canto), Preces da Comunidade, Ofertório, Prece Eucarística (19/12/2026), Santo, Cordeiro (10/12/2026), Comunhão e Saída.
   - Aceita momentos adicionais com nome livre e vários cantos por momento.
 - ✅ Nome, data e horário; **tempo e ano sugeridos pela data** e editáveis.
 - ✅ **Seletor de canto:**
@@ -280,6 +280,7 @@ Estado do cliente em `localStorage`:
   - **Usuários:** todas as ações usam a API, inclusive convite, reenvio de convite e link de redefinição por e-mail.
   - **Cantos** (`/painel/admin/cantos` e `/editar?id=`): busca; editor com letra e pré-visualização, flags agrupadas, PDFs, áudio, Audiomack, visibilidade e exclusão.
   - **Flags** (`/painel/admin/flags`) e **Movimentos** (`/painel/admin/movimentos`).
+  - **Evangelhos** (`/painel/admin/evangelhos`, 20/12/2026): o folheto da missa em PDF (título, data e arquivo), que entra no momento Evangelho; no Modo Missa aparece o PDF, e no PDF da missa entram as páginas do folheto.
   - **"Publicar no site"** (`POST /api/admin/site/publish` → Deploy Hook da Vercel): gera as páginas estáticas de novo.
 - ✅ `/painel/admin/usuarios`: o menu só aparece para admins; os demais veem "Acesso restrito".
 - ✅ Resumo clicável (Total, Ativos, Aguardando e-mail, Bloqueados), busca, filtro por papel, tabela no desktop e cards no celular e no tablet.
@@ -382,6 +383,9 @@ As rotas com ID usam query string (`?id=`, `?token=`) porque o site é exportado
 | PUT · DELETE | `/api/admin/songs/:id/files/:kind` | ✅ | admin: `kind` = `cifra-pdf`, `partitura-pdf` ou `audio`. multipart, campo `file`, até 4 MB |
 | POST | `/api/admin/songs/:id/files/:kind/upload` | ✅ | admin, arquivos grandes: `{ contentType, size }` → `{ mode: "direct", token, pathname, maxBytes }` (token de uso único do Blob, 10 min, até 25 MB) ou `{ mode: "server" }` sem Blob |
 | PUT | `/api/admin/songs/:id/files/:kind/blob` | ✅ | admin: `{ url }` depois do envio direto. Confere store, caminho e bytes; troca o arquivo do canto |
+| GET | `/api/gospels` · `/api/gospels/:id` | ✅ | logado: evangelhos (folheto da missa) **com PDF**. `?q=` (título, sem acento), `?around=aaaa-mm-dd` (mais próximos primeiro), `page`, `pageSize` |
+| GET · POST · PATCH · DELETE | `/api/admin/gospels[/:id]` | ✅ | admin: `{ title, date }`; a lista inclui os sem PDF. 409 `GOSPEL_IN_USE` (está em missa) |
+| PUT · POST · PUT | `/api/admin/gospels/:id/pdf` · `/pdf/upload` · `/pdf/blob` | ✅ | admin: PDF do folheto, como os arquivos de canto (multipart até 4 MB; envio direto ao Blob até 25 MB) |
 | POST · PUT · DELETE | `/api/admin/flags[/:id]` | ✅ | admin: `{ group, slug, name, color?, position? }`. 409 `FLAG_TAKEN` |
 | POST | `/api/admin/site/publish` | ✅ | admin: pede um novo build do site (Deploy Hook em `SITE_DEPLOY_HOOK_URL`) → 202; sem hook → 501 `NOT_CONFIGURED` |
 | GET | `/api/cron/import-psalms` | ✅ | Cron da Vercel (seg–qui 3h): importa os salmos e aclamações da semana da Diocese de Montenegro. Sem login; exige `Authorization: Bearer <CRON_SECRET>` (401; sem o segredo configurado, 501) |

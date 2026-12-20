@@ -19,6 +19,7 @@ const FILTERS: [AuditTarget | "todos", string][] = [
   ["movement", "Movimentos"],
   ["site", "Publicação"],
   ["import", "Salmos"],
+  ["gospel", "Evangelhos"],
 ];
 
 const when = (iso: string) =>

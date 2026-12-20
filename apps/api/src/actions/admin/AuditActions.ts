@@ -1,7 +1,7 @@
 import type { AuditEntry, AuditEntryData, AuditTarget } from "../../domain/audit.js";
-import type { AuditFilters, AuditRepository, FlagRepository, MovementRepository, SongRepository, UserRepository } from "../../interfaces/index.js";
+import type { AuditFilters, AuditRepository, FlagRepository, GospelRepository, MovementRepository, SongRepository, UserRepository } from "../../interfaces/index.js";
 
-type Deps = { audit: AuditRepository; users: UserRepository; songs: SongRepository; flags: FlagRepository; movements: MovementRepository };
+type Deps = { audit: AuditRepository; users: UserRepository; songs: SongRepository; flags: FlagRepository; movements: MovementRepository; gospels: GospelRepository };
 
 /** Grava uma ação de admin. O nome de quem fez fica junto, para continuar legível se a conta for excluída. */
 export class RecordAuditAction {
@@ -18,10 +18,11 @@ export class AuditTargetLabelAction {
   constructor(private readonly deps: Deps) {}
 
   async execute(target: AuditTarget, id: string): Promise<string | null> {
-    const { users, songs, movements, flags } = this.deps;
+    const { users, songs, movements, flags, gospels } = this.deps;
     if (target === "user") return (await users.findById(id))?.name ?? null;
     if (target === "song") return (await songs.findById(Number(id)))?.title ?? null;
     if (target === "movement") return (await movements.findById(Number(id)))?.name ?? null;
+    if (target === "gospel") return (await gospels.findById(Number(id)))?.title ?? null;
     if (target === "flag") return (await flags.findByIds([Number(id)]))[0]?.name ?? null;
     return null;
   }

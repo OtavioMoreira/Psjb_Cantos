@@ -3,15 +3,18 @@
 import { useEffect, useMemo, useRef, useState } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { ArrowDown, ArrowUp, Check, CloudOff, Eye, GripVertical, Loader2, Minus, Plus, RotateCcw, Sparkles, Tablet, Trash2, Users, X } from "lucide-react";
-import type { Mass, MassSlot, Song } from "@/lib/types";
+import { ArrowDown, ArrowUp, BookOpen, Check, CloudOff, ExternalLink, Eye, GripVertical, Loader2, Minus, Plus, RotateCcw, Sparkles, Tablet, Trash2, Users, X } from "lucide-react";
+import type { Gospel, Mass, MassSlot, Song } from "@/lib/types";
 import { canEditMass, massAccess, saveMass, setMassShares, uid, useIsAdmin, useMassMergeNotice, useMassSyncError, useMasses, usePeopleLookup, usePrefs, useSession } from "@/lib/store";
 import { useSongMap } from "@/lib/useSongIndex";
 import { SongMediaLinks } from "./SongMediaLinks";
-import { SEASON_STYLE, formatNumber, liturgicalSeason, liturgicalYear } from "@/lib/liturgy";
+import { SEASON_STYLE, formatDateShort, formatNumber, liturgicalSeason, liturgicalYear } from "@/lib/liturgy";
 import { keyLabel, wrapSemitones } from "@/lib/chords";
 import { taxonomy } from "@/lib/labels";
 import { SlotPicker } from "./SlotPicker";
+import { GospelPicker } from "./GospelPicker";
+import { useGospels } from "@/lib/gospels";
+import { gospelIdsOf, slotFilled } from "@/lib/massContent";
 import { ScriptEditor } from "./ScriptEditor";
 import { MassPdfButton } from "./MassPdfButton";
 import { ShareMassButton, SharedAvatars } from "./ShareMass";
@@ -37,6 +40,7 @@ export function MassEditor({ initial, isNew = false }: { initial: Mass; isNew?: 
   // Índice do site + os cantos que ainda não estão nele (ex.: salmo da diocese aprovado e não publicado).
   const songIds = useMemo(() => mass.slots.flatMap((s) => s.items.map((i) => i.songId)), [mass.slots]);
   const { songs, error, byId, pending } = useSongMap(songIds);
+  const { byId: gospels, loading: gospelsLoading } = useGospels(useMemo(() => gospelIdsOf({ slots: mass.slots }), [mass.slots]));
   const prefs = usePrefs();
   const { userId } = useSession();
   const person = usePeopleLookup();
@@ -89,15 +93,31 @@ export function MassEditor({ initial, isNew = false }: { initial: Mass; isNew?: 
       return { ...m, slots };
     });
 
-  const pick = (slot: MassSlot, song: Song) => {
-    updateSlot(slot.id, (s) => ({ ...s, items: [...s.items, { songId: song.id, transpose: 0 }] }));
+  // Avança para o próximo momento vazio (no desktop o seletor continua aberto).
+  const advance = (slot: MassSlot) => {
     setFlash(slot.id);
     setTimeout(() => setFlash(null), 600);
-    // Avança para o próximo momento vazio (no desktop o seletor continua aberto).
     const idx = mass.slots.findIndex((s) => s.id === slot.id);
-    const nextEmpty = mass.slots.slice(idx + 1).find((s) => s.items.length === 0 && s.moment !== "extra");
+    const nextEmpty = mass.slots.slice(idx + 1).find((s) => !slotFilled(s) && s.moment !== "extra");
     const desktop = window.matchMedia("(min-width: 1024px)").matches;
     setActiveSlot(desktop && nextEmpty ? nextEmpty.id : null);
+  };
+
+  const pick = (slot: MassSlot, song: Song) => {
+    updateSlot(slot.id, (s) => ({ ...s, items: [...s.items, { songId: song.id, transpose: 0 }] }));
+    advance(slot);
+  };
+
+  // Evangelho: um folheto só; escolher outro troca o anterior.
+  const pickGospel = (slot: MassSlot, g: Gospel) => {
+    updateSlot(slot.id, (s) => ({ ...s, gospelId: g.id }));
+    advance(slot);
+  };
+
+  const removeGospel = (slot: MassSlot) => {
+    const before = slot.gospelId;
+    updateSlot(slot.id, (s) => ({ ...s, gospelId: null }));
+    toast("Folheto removido.", { label: "Desfazer", onClick: () => updateSlot(slot.id, (s) => ({ ...s, gospelId: before })) });
   };
 
   const setTranspose = (slotId: string, songId: number, value: number) =>
@@ -117,7 +137,7 @@ export function MassEditor({ initial, isNew = false }: { initial: Mass; isNew?: 
     });
 
   const current = mass.slots.find((s) => s.id === activeSlot) ?? null;
-  const filled = mass.slots.filter((s) => s.items.length).length;
+  const filled = mass.slots.filter(slotFilled).length;
 
   return (
     <div>
@@ -272,7 +292,7 @@ export function MassEditor({ initial, isNew = false }: { initial: Mass; isNew?: 
               }}
               onDragEnd={() => setDragId(null)}
               className={`rounded-[10px] border bg-surface transition ${
-                activeSlot === slot.id ? "border-2 border-gold" : slot.items.length ? "border-border" : "border-dashed border-border"
+                activeSlot === slot.id ? "border-2 border-gold" : slotFilled(slot) ? "border-border" : "border-dashed border-border"
               } ${flash === slot.id ? "bg-primary-soft" : ""} ${dragId === slot.id ? "opacity-60 shadow-overlay" : ""}`}
             >
               <div className="flex items-center gap-2 px-2 py-2 sm:px-3">
@@ -315,6 +335,16 @@ export function MassEditor({ initial, isNew = false }: { initial: Mass; isNew?: 
                 )}
               </div>
 
+              {slot.moment === "evangelho" ? (
+                <GospelSlot
+                  gospel={slot.gospelId ? gospels.get(slot.gospelId) : undefined}
+                  chosen={Boolean(slot.gospelId)}
+                  loading={gospelsLoading}
+                  readOnly={readOnly}
+                  onChoose={() => setActiveSlot(slot.id)}
+                  onRemove={() => removeGospel(slot)}
+                />
+              ) : (
               <div className="space-y-2 px-3 pb-3 sm:pl-12">
                 {slot.items.map((item) => {
                   const song = byId.get(item.songId);
@@ -378,6 +408,7 @@ export function MassEditor({ initial, isNew = false }: { initial: Mass; isNew?: 
                   </button>
                 )}
               </div>
+              )}
             </li>
           ))}
           {!readOnly && (
@@ -400,7 +431,9 @@ export function MassEditor({ initial, isNew = false }: { initial: Mass; isNew?: 
         {!readOnly && (
         <div className="hidden lg:block">
           <div className="sticky top-[96px] h-[calc(100vh-120px)] overflow-hidden rounded-[16px] border border-border bg-surface shadow-card">
-            {current && songs ? (
+            {current?.moment === "evangelho" ? (
+              <GospelPicker key={current.id} slot={current} mass={mass} onPick={(g) => pickGospel(current, g)} onClose={() => setActiveSlot(null)} />
+            ) : current && songs ? (
               <SlotPicker key={current.id} slot={current} mass={mass} songs={songs} onPick={(s) => pick(current, s)} onPreview={(song) => setPreview({ song })} onClose={() => setActiveSlot(null)} />
             ) : (
               <div className="flex h-full flex-col items-center justify-center p-8 text-center text-ink-muted">
@@ -413,11 +446,15 @@ export function MassEditor({ initial, isNew = false }: { initial: Mass; isNew?: 
         )}
       </div>
 
-      {current && songs && (
-        <div className="fixed inset-0 z-50 lg:hidden" role="dialog" aria-modal="true" aria-label={`Escolher canto para ${current.label}`}>
+      {current && (songs || current.moment === "evangelho") && (
+        <div className="fixed inset-0 z-50 lg:hidden" role="dialog" aria-modal="true" aria-label={`Escolher ${current.moment === "evangelho" ? "o folheto" : "canto"} para ${current.label}`}>
           <div className="absolute inset-0 bg-black/40" onClick={() => setActiveSlot(null)} />
           <div className="animate-fade-in absolute inset-x-0 bottom-0 h-[90vh] overflow-hidden rounded-t-[16px] bg-bg shadow-overlay">
-            <SlotPicker key={current.id} slot={current} mass={mass} songs={songs} onPick={(s) => pick(current, s)} onPreview={(song) => setPreview({ song })} onClose={() => setActiveSlot(null)} />
+            {current.moment === "evangelho" ? (
+              <GospelPicker key={current.id} slot={current} mass={mass} onPick={(g) => pickGospel(current, g)} onClose={() => setActiveSlot(null)} />
+            ) : (
+              songs && <SlotPicker key={current.id} slot={current} mass={mass} songs={songs} onPick={(s) => pick(current, s)} onPreview={(song) => setPreview({ song })} onClose={() => setActiveSlot(null)} />
+            )}
           </div>
         </div>
       )}
@@ -470,6 +507,64 @@ function defaultName(date: string) {
   if (!date) return "Nova missa";
   const [, m, d] = date.split("-");
   return `Missa de ${d}/${m}`;
+}
+
+/** Momento Evangelho: o folheto (PDF) escolhido, ou o botão para escolher. Não entram cantos aqui. */
+function GospelSlot({
+  gospel,
+  chosen,
+  loading,
+  readOnly,
+  onChoose,
+  onRemove,
+}: {
+  gospel?: Gospel;
+  chosen: boolean;
+  loading: boolean;
+  readOnly: boolean;
+  onChoose: () => void;
+  onRemove: () => void;
+}) {
+  return (
+    <div className="space-y-2 px-3 pb-3 sm:pl-12">
+      {chosen && (
+        <div className="rounded-[10px] border border-border bg-surface-2 p-3">
+          <div className="flex items-start gap-2">
+            <BookOpen size={20} className="mt-1 shrink-0 text-gold-ink" />
+            <div className="min-w-0 flex-1">
+              {gospel ? (
+                <>
+                  <p className="text-sm font-bold text-gold-ink [font-variant-numeric:lining-nums]">Folheto · {formatDateShort(gospel.date)}</p>
+                  <p className="font-serif text-xl font-semibold leading-snug text-ink">{gospel.title}</p>
+                  {gospel.pdfUrl && (
+                    <a href={gospel.pdfUrl} target="_blank" rel="noreferrer" className="mt-1 inline-flex min-h-9 items-center gap-1.5 text-sm font-semibold text-primary hover:underline">
+                      <ExternalLink size={14} /> Abrir o folheto (PDF)
+                    </a>
+                  )}
+                </>
+              ) : loading ? (
+                <span className="inline-block h-5 w-48 animate-pulse rounded bg-border" />
+              ) : (
+                <p className="text-sm text-ink-muted">Não conseguimos carregar o folheto. Verifique a conexão.</p>
+              )}
+            </div>
+            {!readOnly && (
+              <IconBtn label="Remover folheto" onClick={onRemove}>
+                <X size={18} />
+              </IconBtn>
+            )}
+          </div>
+        </div>
+      )}
+      {readOnly ? (
+        !chosen && <p className="px-3 py-2 text-sm text-ink-muted">Sem folheto.</p>
+      ) : (
+        <button onClick={onChoose} className="flex min-h-11 w-full items-center gap-2 rounded-md px-3 text-sm font-semibold text-primary hover:bg-primary-soft">
+          <Plus size={16} /> {chosen ? "Trocar folheto" : "Escolher folheto"}
+        </button>
+      )}
+    </div>
+  );
 }
 
 function IconBtn({ label, children, ...props }: { label: string } & React.ComponentProps<"button">) {

@@ -1,6 +1,6 @@
 "use client";
 
-import type { MassScript } from "./types";
+import type { Gospel, MassScript } from "./types";
 import type { AuditEntry, AuditTarget } from "./audit";
 import { BASE_PATH } from "./routes";
 import type { ApiFlag, ApiSong, FlagGroup } from "./apiSongs";
@@ -65,7 +65,7 @@ export interface ApiMass {
   time: string | null;
   season: string | null;
   year: string | null;
-  slots: { id: string; moment: string; label: string; items: { songId: number; transpose: number }[] }[];
+  slots: { id: string; moment: string; label: string; items: { songId: number; transpose: number }[]; gospelId?: number | null }[];
   /** Sugerida por um admin para todos na semana da data. */
   suggested: boolean;
   script: MassScript | null;
@@ -208,6 +208,52 @@ async function authed<T>(path: string, init: RequestInit = {}): Promise<T> {
   return result;
 }
 
+type UploadTicket = { mode: "server"; maxBytes: number } | { mode: "direct"; token: string; pathname: string; maxBytes: number };
+
+/**
+ * Até 4 MB, o arquivo passa pela API (limite do corpo das Functions da Vercel): PUT `base`. Acima disso,
+ * vai direto do navegador para o Blob com um token de uso único (POST `base/upload`), e a API só
+ * confere e liga o arquivo (PUT `base/blob`).
+ */
+async function uploadFile<T>(base: string, file: File, onProgress?: (percent: number) => void): Promise<T> {
+  if (file.size <= SERVER_UPLOAD_MAX) {
+    const body = new FormData();
+    body.append("file", file);
+    return authed<T>(base, { method: "PUT", body });
+  }
+  const contentType = fileContentType(file);
+  const ticket = await authed<UploadTicket>(`${base}/upload`, { method: "POST", body: JSON.stringify({ contentType, size: file.size }) });
+  if (ticket.mode === "server") throw new ApiError(415, "INVALID_FILE", `O arquivo pode ter no máximo ${ticket.maxBytes / 1024 / 1024} MB.`);
+  // Biblioteca do Blob só quando precisa (arquivo grande, no admin).
+  const { put } = await import("@vercel/blob/client");
+  const blob = await put(ticket.pathname, file, {
+    access: "public",
+    token: ticket.token,
+    contentType,
+    multipart: file.size > 8 * 1024 * 1024,
+    onUploadProgress: (e) => onProgress?.(Math.round(e.percentage)),
+  }).catch(() => {
+    throw new ApiError(0, "UPLOAD_FAILED", "O envio do arquivo falhou. Confira a conexão e tente de novo.");
+  });
+  return authed<T>(`${base}/blob`, { method: "PUT", body: JSON.stringify({ url: blob.url }) });
+}
+
+export interface GospelPage {
+  gospels: Gospel[];
+  total: number;
+  page: number;
+  pageSize: number;
+}
+
+const gospelQuery = (q: { q?: string; around?: string; page?: number; pageSize?: number }) => {
+  const sp = new URLSearchParams();
+  if (q.q) sp.set("q", q.q);
+  if (q.around) sp.set("around", q.around);
+  sp.set("page", String(q.page ?? 1));
+  sp.set("pageSize", String(q.pageSize ?? 50));
+  return sp;
+};
+
 export const api = {
   /** Devolve o usuário (sessão aberta) ou o desafio do 2FA, quando o código ainda precisa ser digitado. */
   async login(email: string, password: string, remember: boolean, captchaToken?: string): Promise<{ user: ApiUser } | { challenge: LoginChallenge }> {
@@ -303,31 +349,8 @@ export const api = {
      * Até 4 MB, o arquivo passa pela API (limite do corpo das Functions da Vercel). Acima disso, vai
      * direto do navegador para o Blob com um token de uso único, e a API só confere e liga ao canto.
      */
-    uploadSongFile: async (id: number, kind: SongFileKind, file: File, onProgress?: (percent: number) => void) => {
-      if (file.size <= SERVER_UPLOAD_MAX) {
-        const body = new FormData();
-        body.append("file", file);
-        return (await authed<{ song: ApiSong }>(`/admin/songs/${id}/files/${kind}`, { method: "PUT", body })).song;
-      }
-      const contentType = fileContentType(file);
-      const ticket = await authed<{ mode: "server"; maxBytes: number } | { mode: "direct"; token: string; pathname: string; maxBytes: number }>(
-        `/admin/songs/${id}/files/${kind}/upload`,
-        { method: "POST", body: JSON.stringify({ contentType, size: file.size }) },
-      );
-      if (ticket.mode === "server") throw new ApiError(415, "INVALID_FILE", `O arquivo pode ter no máximo ${ticket.maxBytes / 1024 / 1024} MB.`);
-      // Biblioteca do Blob só quando precisa (arquivo grande, no admin).
-      const { put } = await import("@vercel/blob/client");
-      const blob = await put(ticket.pathname, file, {
-        access: "public",
-        token: ticket.token,
-        contentType,
-        multipart: file.size > 8 * 1024 * 1024,
-        onUploadProgress: (e) => onProgress?.(Math.round(e.percentage)),
-      }).catch(() => {
-        throw new ApiError(0, "UPLOAD_FAILED", "O envio do arquivo falhou. Confira a conexão e tente de novo.");
-      });
-      return (await authed<{ song: ApiSong }>(`/admin/songs/${id}/files/${kind}/blob`, { method: "PUT", body: JSON.stringify({ url: blob.url }) })).song;
-    },
+    uploadSongFile: async (id: number, kind: SongFileKind, file: File, onProgress?: (percent: number) => void) =>
+      (await uploadFile<{ song: ApiSong }>(`/admin/songs/${id}/files/${kind}`, file, onProgress)).song,
     removeSongFile: async (id: number, kind: SongFileKind) => (await authed<{ song: ApiSong }>(`/admin/songs/${id}/files/${kind}`, { method: "DELETE" })).song,
     flags: async () => (await call<{ flags: (ApiFlag & { songs: number })[] }>("/flags")).flags,
     createFlag: async (body: FlagInput) => (await authed<{ flag: ApiFlag }>("/admin/flags", { method: "POST", body: JSON.stringify(body) })).flag,
@@ -352,8 +375,21 @@ export const api = {
         "/admin/imports/run",
         { method: "POST", body: JSON.stringify({ days }) },
       ),
+    gospels: (q: { q?: string; page?: number; pageSize?: number } = {}) => authed<GospelPage>(`/admin/gospels?${gospelQuery(q)}`),
+    createGospel: async (body: { title: string; date: string }) =>
+      (await authed<{ gospel: Gospel }>("/admin/gospels", { method: "POST", body: JSON.stringify(body) })).gospel,
+    updateGospel: async (id: number, body: Partial<{ title: string; date: string }>) =>
+      (await authed<{ gospel: Gospel }>(`/admin/gospels/${id}`, { method: "PATCH", body: JSON.stringify(body) })).gospel,
+    deleteGospel: (id: number) => authed<void>(`/admin/gospels/${id}`, { method: "DELETE" }),
+    uploadGospelPdf: async (id: number, file: File, onProgress?: (percent: number) => void) =>
+      (await uploadFile<{ gospel: Gospel }>(`/admin/gospels/${id}/pdf`, file, onProgress)).gospel,
     resolveImport: async (id: number, body: { action: "link"; songId: number } | { action: "create" } | { action: "ignore" }) =>
       (await authed<{ item: ApiImportItem }>(`/admin/imports/${id}`, { method: "PATCH", body: JSON.stringify(body) })).item,
+  },
+  /** Evangelhos para a missa: só quem está logado, e só os que já têm PDF. `around` = data da missa (mais próximos primeiro). */
+  gospels: {
+    list: (q: { q?: string; around?: string; page?: number; pageSize?: number } = {}) => authed<GospelPage>(`/gospels?${gospelQuery(q)}`),
+    get: async (id: number) => (await authed<{ gospel: Gospel }>(`/gospels/${id}`)).gospel,
   },
   masses: {
     list: async () => (await authed<{ masses: ApiMass[] }>("/masses")).masses,

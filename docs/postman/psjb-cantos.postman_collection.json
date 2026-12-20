@@ -1855,7 +1855,7 @@
                 {
                   "key": "targetType",
                   "value": "",
-                  "description": "user | movement | song | flag | site | import",
+                  "description": "user | movement | song | flag | site | import | gospel",
                   "disabled": true
                 },
                 {
@@ -1969,6 +1969,366 @@
               ]
             },
             "description": "409 SONG_IN_USE se o canto estiver em alguma missa: nesse caso, oculte com `active: false`."
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('status ' + pm.response.code, () => pm.expect(pm.response.code).to.be.below(400));"
+                ]
+              }
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "Evangelhos",
+      "description": "O folheto da missa em PDF (não é canto). **Só o admin cadastra** (título, data e PDF); **quem está logado vê**, para escolher no momento \"Evangelho\" da missa (`slots[].gospelId`). O seletor só lista os que já têm PDF.",
+      "item": [
+        {
+          "name": "Admin: criar evangelho",
+          "request": {
+            "method": "POST",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/admin/gospels",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "admin",
+                "gospels"
+              ]
+            },
+            "description": "`title` e `date` (aaaa-mm-dd) obrigatórios. O PDF vem depois, em **Admin: enviar PDF**.",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"title\": \"4º Domingo do Advento\",\n  \"date\": \"2026-12-20\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('status ' + pm.response.code, () => pm.expect(pm.response.code).to.be.below(400));",
+                  "pm.collectionVariables.set('gospelId', pm.response.json().gospel.id);"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Admin: listar evangelhos (inclui sem PDF)",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/admin/gospels?q=&around=&page=1&pageSize=50",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "admin",
+                "gospels"
+              ],
+              "query": [
+                {
+                  "key": "q",
+                  "value": "",
+                  "description": "busca no título (sem acento)",
+                  "disabled": true
+                },
+                {
+                  "key": "around",
+                  "value": "",
+                  "description": "aaaa-mm-dd: mais próximos primeiro",
+                  "disabled": true
+                },
+                {
+                  "key": "page",
+                  "value": "1",
+                  "description": ""
+                },
+                {
+                  "key": "pageSize",
+                  "value": "50",
+                  "description": "1 a 100"
+                }
+              ]
+            },
+            "description": ""
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('status ' + pm.response.code, () => pm.expect(pm.response.code).to.be.below(400));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Admin: editar evangelho",
+          "request": {
+            "method": "PATCH",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/admin/gospels/{{gospelId}}",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "admin",
+                "gospels",
+                "{{gospelId}}"
+              ]
+            },
+            "description": "Só os campos enviados mudam.",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"title\": \"4º Domingo do Advento (Ano A)\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('status ' + pm.response.code, () => pm.expect(pm.response.code).to.be.below(400));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Admin: enviar PDF",
+          "request": {
+            "method": "PUT",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/admin/gospels/{{gospelId}}/pdf",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "admin",
+                "gospels",
+                "{{gospelId}}",
+                "pdf"
+              ]
+            },
+            "description": "multipart, campo `file`, até 4 MB. O tipo é conferido pelos bytes (precisa ser PDF). Troca e apaga o PDF anterior.",
+            "body": {
+              "mode": "formdata",
+              "formdata": [
+                {
+                  "key": "file",
+                  "type": "file",
+                  "src": "cifra-exemplo.pdf"
+                }
+              ]
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('status ' + pm.response.code, () => pm.expect(pm.response.code).to.be.below(400));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Admin: envio direto (PDF grande): pedir o token",
+          "request": {
+            "method": "POST",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/admin/gospels/{{gospelId}}/pdf/upload",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "admin",
+                "gospels",
+                "{{gospelId}}",
+                "pdf",
+                "upload"
+              ]
+            },
+            "description": "Acima de 4 MB, como nos cantos: com o Vercel Blob, `{ mode: \"direct\", token, pathname, maxBytes }` (25 MB); sem Blob (local), `{ mode: \"server\", maxBytes }`.",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"contentType\": \"application/pdf\",\n  \"size\": 6000000\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('status ' + pm.response.code, () => pm.expect(pm.response.code).to.be.below(400));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Admin: envio direto: ligar ao evangelho",
+          "request": {
+            "method": "PUT",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/admin/gospels/{{gospelId}}/pdf/blob",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "admin",
+                "gospels",
+                "{{gospelId}}",
+                "pdf",
+                "blob"
+              ]
+            },
+            "description": "Confere que a URL é do nosso Blob, no caminho deste evangelho, e que os bytes são PDF (senão apaga e responde 415). Local (sem Blob): 501 NOT_CONFIGURED.",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"url\": \"https://exemplo.public.blob.vercel-storage.com/gospels/1/folheto-00000000-0000-0000-0000-000000000000.pdf\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('status 400 ou 501', () => pm.expect(pm.response.code).to.be.oneOf([400, 501]));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Listar evangelhos (logado)",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/gospels?around=2026-12-20&q=",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "gospels"
+              ],
+              "query": [
+                {
+                  "key": "around",
+                  "value": "2026-12-20",
+                  "description": "aaaa-mm-dd: os mais próximos da data da missa primeiro"
+                },
+                {
+                  "key": "q",
+                  "value": "",
+                  "description": "busca no título",
+                  "disabled": true
+                }
+              ]
+            },
+            "description": "Só os que têm PDF. Resposta: `{ gospels: [{ id, title, date, pdfUrl }], total, page, pageSize }`."
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('status ' + pm.response.code, () => pm.expect(pm.response.code).to.be.below(400));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Ver evangelho (logado)",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/gospels/{{gospelId}}",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "gospels",
+                "{{gospelId}}"
+              ]
+            },
+            "description": ""
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('status ' + pm.response.code, () => pm.expect(pm.response.code).to.be.below(400));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Admin: excluir evangelho",
+          "request": {
+            "method": "DELETE",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/admin/gospels/{{gospelId}}",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "admin",
+                "gospels",
+                "{{gospelId}}"
+              ]
+            },
+            "description": "409 GOSPEL_IN_USE se estiver em alguma missa. Apaga o PDF do storage. 204."
           },
           "event": [
             {

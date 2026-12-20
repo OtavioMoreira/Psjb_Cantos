@@ -174,7 +174,7 @@ A API nova lê colunas e tabelas que ainda não existem no Neon. **Rodar as migr
 - [x] `npm run db:migrate -w api` com a `DATABASE_URL_UNPOOLED` de produção (19/12/2026): migration 016, flag do momento "Prece Eucarística" na posição 9, com o Santo e os seguintes descendo uma posição. Conferido no Neon: velas 1 … ofertorio 8, prece-eucaristica 9, santo 10, cordeiro 11, comunhao 12, saida 13.
 - Não há cantos a marcar: a Prece Eucarística não vai ter cantos, e o conteúdo dela será definido depois (decisão de 20/12/2026).
 
-## 10. Atualização de 20/12/2026 (Evangelho)
+## 10. Atualização de 20/12/2026 (Evangelhos)
 
-- [ ] `npm run db:migrate -w api` com a `DATABASE_URL_UNPOOLED` de produção: migration 017, flag do momento "Evangelho" logo depois da Aclamação (posição 7), com as Preces e os seguintes descendo uma posição.
-- Não há cantos a marcar: o Evangelho fica sem cantos por enquanto, como a Prece Eucarística (decisão de 20/12/2026).
+- [ ] `npm run db:migrate -w api` com a `DATABASE_URL_UNPOOLED` de produção **antes** do deploy da API: migration 017, tabela `gospels` (o folheto da missa em PDF) e o alvo `gospel` na auditoria. Os PDFs vão para o mesmo Blob dos cantos (`gospels/<id>/folheto-<uuid>.pdf`).
+- [ ] Cadastrar os folhetos em Admin › Evangelhos (título, data e PDF). Não precisa de "Publicar no site": os evangelhos vêm da API na hora.

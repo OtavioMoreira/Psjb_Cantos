@@ -39,6 +39,8 @@ export interface MassSlot {
   moment: MomentId | "extra";
   label: string;
   items: MassItem[];
+  /** Só no momento "evangelho": o folheto (PDF) escolhido. Nesse momento não entram cantos. */
+  gospelId?: number | null;
 }
 
 /** Item do roteiro: texto livre ou um momento da missa (os números dos cantos vêm dos slots). */

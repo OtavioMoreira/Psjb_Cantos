@@ -10,6 +10,8 @@ import { useSongMap } from "@/lib/useSongIndex";
 import { SEASON_STYLE, formatDateLong, formatNumber } from "@/lib/liturgy";
 import { massEditUrl } from "@/lib/routes";
 import { toast } from "@/components/ui/Toast";
+import { contentCount, gospelIdsOf, slotFilled } from "@/lib/massContent";
+import { useGospels } from "@/lib/gospels";
 
 const hour = (t: string) => (t ? t.replace(":00", "h").replace(":", "h") : "");
 
@@ -48,7 +50,8 @@ function SuggestionCard({ mass }: { mass: Mass & { ownerName: string } }) {
   const ids = useMemo(() => mass.slots.flatMap((s) => s.items.map((i) => i.songId)), [mass.slots]);
   const { songs, byId, pending } = useSongMap(ids, open);
   const color = mass.season ? SEASON_STYLE[mass.season].color : "var(--border)";
-  const count = mass.slots.reduce((n, s) => n + s.items.length, 0);
+  const count = contentCount(mass);
+  const { byId: gospels } = useGospels(open ? gospelIdsOf(mass) : []);
   const mine = mass.ownerId === userId;
 
   const useAsBase = () => {
@@ -97,11 +100,12 @@ function SuggestionCard({ mass }: { mass: Mass & { ownerName: string } }) {
         {open && (
           <ol className="mt-1 space-y-1.5 text-sm">
             {mass.slots
-              .filter((s) => s.items.length)
+              .filter(slotFilled)
               .map((s) => (
                 <li key={s.id} className="grid grid-cols-[minmax(0,7.5rem)_1fr] gap-2">
                   <span className="text-ink-muted">{s.label}</span>
                   <span className="min-w-0">
+                    {s.gospelId && <span className="block">Folheto: {gospels.get(s.gospelId)?.title ?? "Carregando…"}</span>}
                     {s.items.map((i) => {
                       const song = byId.get(i.songId);
                       return (

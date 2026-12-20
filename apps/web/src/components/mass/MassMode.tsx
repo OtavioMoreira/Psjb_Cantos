@@ -15,6 +15,8 @@ import { Cross } from "@/components/ui/Ornament";
 import { massEditUrl } from "@/lib/routes";
 import { useOffline, useOfflineReady } from "@/lib/offline";
 import { PdfScore } from "@/components/mass/PdfScore";
+import { useGospels } from "@/lib/gospels";
+import { gospelIdsOf } from "@/lib/massContent";
 import { AUTO_SCROLL_DEFAULT, AUTO_SCROLL_FACTORS, autoScrollSpeed, clampScrollLevel } from "@/lib/autoScroll";
 
 // Paletas próprias de alto contraste (ux.md §2.1)
@@ -28,9 +30,11 @@ const PALETTES = {
 const SCORE_MOMENTS = new Set<string>(["salmo", "aclamacao"]);
 
 
+/** Um canto, ou o folheto do Evangelho (PDF, sem tom nem letra). */
 interface Step {
   slot: MassSlot;
-  item: MassItem;
+  item?: MassItem;
+  gospelId?: number;
 }
 
 type WakeLockSentinelLike = { release: () => Promise<void> };
@@ -100,11 +104,19 @@ export function MassMode() {
   const scrollLevel = clampScrollLevel(prefs.massScrollLevel);
 
   const steps: Step[] = useMemo(
-    () => (mass ? mass.slots.flatMap((slot) => slot.items.map((item) => ({ slot, item }))) : []),
+    () =>
+      mass
+        ? mass.slots.flatMap((slot): Step[] =>
+            slot.moment === "evangelho" ? (slot.gospelId ? [{ slot, gospelId: slot.gospelId }] : []) : slot.items.map((item) => ({ slot, item })),
+          )
+        : [],
     [mass],
   );
+  const { byId: gospels, loading: gospelsLoading } = useGospels(useMemo(() => (mass ? gospelIdsOf(mass) : []), [mass]));
   const step = steps[index];
-  const song = step ? byId.get(step.item.songId) : undefined;
+  const song = step?.item ? byId.get(step.item.songId) : undefined;
+  const gospel = step?.gospelId ? gospels.get(step.gospelId) : undefined;
+  const gospelUrl = gospel?.pdfUrl && !failedScores.has(gospel.pdfUrl) ? gospel.pdfUrl : null;
   const scorePdf = step && SCORE_MOMENTS.has(step.slot.moment) ? song?.media.partituraPdf ?? null : null;
   const scoreFailed = Boolean(scorePdf && failedScores.has(scorePdf));
   const scoreUrl = scorePdf && !scoreFailed ? scorePdf : null;
@@ -157,7 +169,7 @@ export function MassMode() {
     ro.observe(el);
     if (el.firstElementChild) ro.observe(el.firstElementChild);
     return () => ro.disconnect();
-  }, [song, index, done, showScore, showChords, fontSize]);
+  }, [song, gospel, index, done, showScore, showChords, fontSize]);
 
   // Rolagem automática: desce aos poucos, a cada quadro. Se a pessoa rolar com o dedo, continua de onde ela deixou.
   useEffect(() => {
@@ -259,16 +271,17 @@ export function MassMode() {
   };
 
   const setTranspose = (delta: number) => {
-    if (!mass || !step) return;
+    if (!mass || !step?.item) return;
+    const item = step.item;
     if (!canEdit) {
-      setLocalTone((t) => ({ ...t, [`${step.slot.id}:${step.item.songId}`]: wrapSemitones(step.item.transpose + delta) }));
+      setLocalTone((t) => ({ ...t, [`${step.slot.id}:${item.songId}`]: wrapSemitones(item.transpose + delta) }));
       return;
     }
     saveMass({
       ...mass,
       slots: mass.slots.map((s) =>
         s.id === step.slot.id
-          ? { ...s, items: s.items.map((it) => (it.songId === step.item.songId ? { ...it, transpose: wrapSemitones(it.transpose + delta) } : it)) }
+          ? { ...s, items: s.items.map((it) => (it.songId === item.songId ? { ...it, transpose: wrapSemitones(it.transpose + delta) } : it)) }
           : s,
       ),
     });
@@ -355,10 +368,10 @@ export function MassMode() {
       </p>
       <ol className="flex-1 overflow-y-auto px-2 pb-4">
         {steps.map((s, i) => {
-          const sg = byId.get(s.item.songId);
+          const title = s.item ? byId.get(s.item.songId)?.title : s.gospelId ? gospels.get(s.gospelId)?.title : undefined;
           const current = i === index && !done;
           return (
-            <li key={`${s.slot.id}-${s.item.songId}`}>
+            <li key={`${s.slot.id}-${s.item?.songId ?? "folheto"}`}>
               <button
                 onClick={() => go(i)}
                 aria-current={current ? "step" : undefined}
@@ -372,7 +385,7 @@ export function MassMode() {
                   <span className="block text-xs font-semibold uppercase tracking-[0.1em]" style={{ color: pal.muted }}>
                     {s.slot.label}
                   </span>
-                  <span className="block truncate text-[15px] font-medium">{sg?.title}</span>
+                  <span className="block truncate text-[15px] font-medium">{title}</span>
                 </span>
                 {visited.has(i) && !current && <span style={{ color: pal.muted }}>✓</span>}
               </button>
@@ -405,9 +418,9 @@ export function MassMode() {
               <p className="text-xs font-semibold uppercase tracking-[0.12em] sm:text-sm" style={{ color: pal.muted }}>
                 {done ? "Fim" : `${step.slot.label} · ${index + 1}/${steps.length}`}
               </p>
-              <h1 className="truncate font-serif text-xl font-semibold leading-tight sm:text-2xl">{done ? mass.name : song?.title}</h1>
+              <h1 className="truncate font-serif text-xl font-semibold leading-tight sm:text-2xl">{done ? mass.name : song?.title ?? gospel?.title}</h1>
             </div>
-            {tomKey && step && (
+            {tomKey && step?.item && (
               <div className="hidden items-center gap-1 lg:flex" aria-label="Tom">
                 <button aria-label="Descer meio tom" onClick={() => setTranspose(-1)} className={btn}>
                   <Minus size={22} />
@@ -460,7 +473,7 @@ export function MassMode() {
           )}
 
           {/* Tom no retrato/celular */}
-          {tomKey && step && (
+          {tomKey && step?.item && (
             <div className="flex items-center justify-center gap-2 border-b py-1 lg:hidden" style={{ borderColor: pal.line }}>
               <button aria-label="Descer meio tom" onClick={() => setTranspose(-1)} className={btn}>
                 <Minus size={20} />
@@ -528,7 +541,7 @@ export function MassMode() {
                     src={scoreUrl}
                     title={song.title}
                     filter={pal.score}
-                    transpose={step.item.transpose}
+                    transpose={step.item?.transpose ?? 0}
                     preferFlats={prefs.preferFlats}
                     onError={onScoreError}
                     onChords={onScoreChords}
@@ -536,13 +549,33 @@ export function MassMode() {
                 ) : (
                   <ChordSheet
                     lyrics={song.lyrics}
-                    transpose={step.item.transpose}
+                    transpose={step.item?.transpose ?? 0}
                     fontSize={fontSize}
                     preferFlats={prefs.preferFlats}
                     showChords={showChords}
                     plain
                     chordClassName="[color:var(--mm-chord)]"
                   />
+                )}
+                <div className="h-24" />
+              </div>
+            ) : step?.gospelId ? (
+              // Evangelho: o folheto em PDF, todas as páginas na largura da tela.
+              <div key={index} className="animate-fade-in mx-auto max-w-5xl px-5 py-6 sm:px-10 sm:py-8">
+                <h2 className="font-sans font-bold leading-tight" style={{ fontSize: Math.round(fontSize * 1.2) }}>
+                  {gospel?.title ?? step.slot.label}
+                </h2>
+                <p className="mb-5 mt-1 text-sm" style={{ color: pal.muted }}>
+                  Folheto da missa
+                </p>
+                {gospelUrl ? (
+                  <PdfScore key={gospelUrl} src={gospelUrl} title={gospel!.title} filter={pal.score} onError={onScoreError} />
+                ) : gospelsLoading ? (
+                  <Cross size={24} className="mx-auto animate-pulse" />
+                ) : (
+                  <p className="text-lg" style={{ color: pal.muted }}>
+                    Não conseguimos abrir o folheto agora. Verifique a internet e tente de novo.
+                  </p>
                 )}
                 <div className="h-24" />
               </div>

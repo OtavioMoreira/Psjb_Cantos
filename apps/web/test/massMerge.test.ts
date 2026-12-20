@@ -70,3 +70,19 @@ describe("Juntar alterações de duas pessoas na mesma missa", () => {
     expect(mergeMass(base, local, { ...base, name: "X" })).toMatchObject({ id: "m1", ownerId: "u1", name: "X" });
   });
 });
+
+describe("Folheto do Evangelho na junção", () => {
+  const ev = (gospelId: number | null): MassSlot => ({ id: "ev", moment: "evangelho", label: "Evangelho", items: [], gospelId });
+  const withEv = (g: number | null, songs: number[] = [1]) => ({ ...base, slots: [slot("entrada", songs), ev(g)] });
+
+  it("vale o lado que trocou o folheto, e os cantos de cada lado continuam", () => {
+    const merged = mergeMass(withEv(1), withEv(1, [1, 2]), withEv(7));
+    expect(merged.slots.find((s) => s.id === "ev")?.gospelId).toBe(7);
+    expect(songsOf(merged).entrada).toEqual([1, 2]);
+    expect(mergeMass(withEv(1), withEv(null), withEv(1)).slots[1].gospelId).toBeNull();
+  });
+
+  it("momentos sem folheto não ganham o campo", () => {
+    expect("gospelId" in mergeMass(base, base, base).slots[0]).toBe(false);
+  });
+});

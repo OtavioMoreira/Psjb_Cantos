@@ -3,7 +3,7 @@ import { toMassDTO, type MassBody, type MassDTO, type MassPatch } from "../../dt
 import type { Mass, MassSlot } from "../../domain/mass.js";
 import { hasRole } from "../../domain/user.js";
 import { massSharedEmail, massWhen } from "../../emails/templates.js";
-import type { EmailSender, MassData, MassFilters, SongRepository, UserRepository } from "../../interfaces/index.js";
+import type { EmailSender, GospelRepository, MassData, MassFilters, SongRepository, UserRepository } from "../../interfaces/index.js";
 import { sendQuietly } from "../auth/emailTokens.js";
 import { loadMass, viewerOf, type MassDeps } from "./access.js";
 
@@ -18,6 +18,15 @@ async function assertSongs(songs: SongRepository, slots: MassSlot[]) {
   const found = new Set(await songs.existingIds(ids));
   const missing = ids.filter((id) => !found.has(id));
   if (missing.length) throw new AppError("VALIDATION_ERROR", "Há cantos que não existem no repertório.", { unknownSongIds: missing });
+}
+
+/** Todo gospelId da missa precisa existir. */
+async function assertGospels(gospels: GospelRepository, slots: MassSlot[]) {
+  const ids = [...new Set(slots.flatMap((s) => (s.gospelId ? [s.gospelId] : [])))];
+  if (!ids.length) return;
+  const found = new Set(await gospels.existingIds(ids));
+  const missing = ids.filter((id) => !found.has(id));
+  if (missing.length) throw new AppError("VALIDATION_ERROR", "Há evangelhos que não existem.", { unknownGospelIds: missing });
 }
 
 /** Sugerir uma missa para todos é coisa de admin (a "missa do padre"). */
@@ -61,12 +70,13 @@ export class ListSuggestedMassesAction {
 }
 
 export class CreateMassAction {
-  constructor(private readonly deps: Deps & { songs: SongRepository; users: UserRepository }) {}
+  constructor(private readonly deps: Deps & { songs: SongRepository; gospels: GospelRepository; users: UserRepository }) {}
   async execute(userId: string, body: MassBody & { id?: string }): Promise<MassDTO> {
     const { id, ...data } = body;
     if (data.suggested) await assertCanSuggest(this.deps.users, userId);
     assertSuggestionDate(data.suggested, data.date);
     await assertSongs(this.deps.songs, data.slots);
+    await assertGospels(this.deps.gospels, data.slots);
     return toMassDTO(await this.deps.masses.create(userId, data, id), await viewerOf(this.deps.users, userId));
   }
 }
@@ -79,7 +89,7 @@ export class CreateMassAction {
  * devolvendo a missa atual para o front juntar as alterações.
  */
 export class UpdateMassAction {
-  constructor(private readonly deps: Deps & { songs: SongRepository; users: UserRepository }) {}
+  constructor(private readonly deps: Deps & { songs: SongRepository; gospels: GospelRepository; users: UserRepository }) {}
   async execute(userId: string, id: string, changes: MassBody | MassPatch, expectedVersion?: number): Promise<MassDTO> {
     const { mass, access, viewer } = await loadMass(this.deps, id, userId, { need: "edit", action: "editar a missa" });
     const conflict = (current: Mass) =>
@@ -102,7 +112,10 @@ export class UpdateMassAction {
       await assertCanSuggest(this.deps.users, userId);
     }
     assertSuggestionDate(data.suggested, data.date);
-    if (changes.slots) await assertSongs(this.deps.songs, changes.slots);
+    if (changes.slots) {
+      await assertSongs(this.deps.songs, changes.slots);
+      await assertGospels(this.deps.gospels, changes.slots);
+    }
     const updated = await this.deps.masses.update(id, data, userId, expectedVersion);
     if (!updated) {
       // Alguém salvou entre a leitura e a gravação.
