@@ -176,4 +176,4 @@ A API nova lê colunas e tabelas que ainda não existem no Neon. **Rodar as migr
 
 ## 10. Atualização de 20/12/2026 (Evangelho)
 
-- [ ] `npm run db:migrate -w api` com a `DATABASE_URL_UNPOOLED` de produção: migration 017, flag do momento "Evangelho" logo depois da Aclamação (posição 7), com as Preces e os seguintes descendo uma posição.
+- [ ] `npm run db:migrate -w api` com a `DATABASE_URL_UNPOOLED` de produção: migration 017, flag do momento "Evangelho" logo depois da Aclamação (posição 7), com as Preces e os seguintes descendo uma posição.- Não há cantos a marcar: o Evangelho fica sem cantos por enquanto, como a Prece Eucarística (decisão de 20/12/2026).
