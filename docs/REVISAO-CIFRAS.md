@@ -13,6 +13,9 @@ Se um acorde estiver fora do lugar, corrija no admin do canto (aba "Ver" para co
 Fora desta regra (continuam sem cifra nas estrofes): cantos cuja 1ª estrofe não está toda cifrada, estrofes com
 número de linhas diferente da 1ª e refrões que mudam a cada estrofe.
 
+Completado depois, a pedido (31/12/2026): **Nº 493 · Quero te dar a paz**, 2ª estrofe (o conversor não a reconheceu
+porque a 1ª está escrita "1.Na", sem espaço). Falta conferir ouvindo.
+
 ## Cantos (428)
 
 - [ ] Nº 001 · [A feliz espera](https://psjb-cantos.vercel.app/cantos/001-a-feliz-espera)
