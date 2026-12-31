@@ -92,10 +92,15 @@ export interface User {
   mustChangePassword?: boolean;
 }
 
+/** Limite da observação de cada canto (o mesmo da API). */
+export const NOTE_MAX = 300;
+
 export interface MassItem {
   songId: number;
   /** Transposição em semitons salva só nesta missa. */
   transpose: number;
+  /** Observação para quem toca ou canta, só nesta missa (ex.: "capotraste na 1ª casa"). */
+  note?: string;
 }
 
 export interface MassSlot {

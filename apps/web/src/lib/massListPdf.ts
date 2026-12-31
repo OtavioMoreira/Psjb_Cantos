@@ -46,6 +46,8 @@ export interface ListRow {
   title: string;
   /** Tom já no tom desta missa ("Ré (D)"); null sem tom cadastrado. */
   key: string | null;
+  /** Observação do canto nesta missa. */
+  note?: string;
 }
 
 /** Momentos com canto, na ordem da missa (os vazios ficam de fora). */
@@ -54,7 +56,7 @@ export function massListRows(mass: Pick<Mass, "slots">, byId: Map<number, Song>,
     slot.items.flatMap((item, i) => {
       const song = byId.get(item.songId);
       if (!song) return [];
-      return [{ moment: i === 0 ? slot.label : "", number: formatNumber(song.number), title: song.title, key: song.key ? keyLabel(song.key, item.transpose, preferFlats) : null }];
+      return [{ moment: i === 0 ? slot.label : "", number: formatNumber(song.number), title: song.title, key: song.key ? keyLabel(song.key, item.transpose, preferFlats) : null, note: item.note?.trim() || undefined }];
     }),
   );
 }
@@ -186,6 +188,18 @@ function render(doc: JsPDF, mass: Mass, rows: ListRow[], s: number, logo: string
       color(COLOR.muted);
       text(`Tom: ${r.key}`, x, y + 4.6 * s);
       y += 4.6 * s;
+    }
+    if (r.note) {
+      // No máximo 2 linhas, para a lista continuar em 1 página (o texto inteiro vai no PDF da missa).
+      const size = 9 * Math.max(s, 0.85);
+      doc.setFont("helvetica", "bolditalic").setFontSize(size);
+      color(COLOR.gold);
+      const all = doc.splitTextToSize(clean(`Obs.: ${r.note.replace(/\s+/g, " ")}`), RIGHT - x - 3) as string[];
+      const shown = all.length > 2 ? [all[0], `${all[1].trimEnd()}…`] : all;
+      for (const l of shown) {
+        y += size * 0.3528 * 1.3;
+        text(l, x, y);
+      }
     }
     y = Math.max(y, momentEnd) + 8.2 * s;
   });

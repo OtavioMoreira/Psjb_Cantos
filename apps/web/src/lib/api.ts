@@ -65,7 +65,7 @@ export interface ApiMass {
   time: string | null;
   season: string | null;
   year: string | null;
-  slots: { id: string; moment: string; label: string; items: { songId: number; transpose: number }[]; gospelId?: number | null }[];
+  slots: { id: string; moment: string; label: string; items: { songId: number; transpose: number; note?: string }[]; gospelId?: number | null }[];
   /** Sugerida por um admin para todos na semana da data. */
   suggested: boolean;
   script: MassScript | null;

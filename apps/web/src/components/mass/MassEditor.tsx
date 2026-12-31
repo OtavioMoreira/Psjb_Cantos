@@ -3,8 +3,8 @@
 import { useEffect, useMemo, useRef, useState } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { ArrowDown, ArrowUp, BookOpen, Check, CloudOff, ExternalLink, Eye, GripVertical, Loader2, Minus, Plus, RotateCcw, Sparkles, Tablet, Trash2, Users, X } from "lucide-react";
-import type { Gospel, Mass, MassSlot, Song } from "@/lib/types";
+import { ArrowDown, ArrowUp, BookOpen, Check, CloudOff, ExternalLink, Eye, GripVertical, Loader2, Minus, Plus, RotateCcw, Sparkles, StickyNote, Tablet, Trash2, Users, X } from "lucide-react";
+import { NOTE_MAX, type Gospel, type Mass, type MassSlot, type Song } from "@/lib/types";
 import { DEFAULT_SLOTS, canEditMass, massAccess, saveMass, setMassShares, uid, useIsAdmin, useMassMergeNotice, useMassSyncError, useMasses, usePeopleLookup, usePrefs, useSession } from "@/lib/store";
 import { useSongMap } from "@/lib/useSongIndex";
 import { SongMediaLinks } from "./SongMediaLinks";
@@ -122,6 +122,10 @@ export function MassEditor({ initial, isNew = false }: { initial: Mass; isNew?: 
 
   const setTranspose = (slotId: string, songId: number, value: number) =>
     updateSlot(slotId, (s) => ({ ...s, items: s.items.map((x) => (x.songId === songId ? { ...x, transpose: wrapSemitones(value) } : x)) }));
+
+  // Vazia, a observação sai do canto (undefined não vai no JSON).
+  const setNote = (slotId: string, songId: number, note: string) =>
+    updateSlot(slotId, (s) => ({ ...s, items: s.items.map((x) => (x.songId === songId ? { ...x, note: note || undefined } : x)) }));
 
   const removeItem = (slot: MassSlot, songId: number) => {
     const before = slot.items;
@@ -394,6 +398,7 @@ export function MassEditor({ initial, isNew = false }: { initial: Mass; isNew?: 
                           />
                         </div>
                       )}
+                      <ItemNote note={item.note} title={song?.title} readOnly={readOnly} onChange={(v) => setNote(slot.id, item.songId, v)} />
                     </div>
                   );
                 })}
@@ -591,6 +596,42 @@ function IconBtn({ label, children, ...props }: { label: string } & React.Compon
     <button aria-label={label} title={label} className="grid h-9 w-9 shrink-0 place-items-center rounded-full text-ink-muted hover:bg-surface hover:text-primary disabled:opacity-30" {...props}>
       {children}
     </button>
+  );
+}
+
+/** Observação do canto nesta missa (ex.: capotraste): aparece no Modo Missa e nos PDFs. */
+function ItemNote({ note, title, readOnly, onChange }: { note?: string; title?: string; readOnly: boolean; onChange: (v: string) => void }) {
+  const [open, setOpen] = useState(false);
+  if (readOnly)
+    return note?.trim() ? (
+      <p className="mt-2 whitespace-pre-line break-words border-l-2 border-gold pl-3 text-sm">
+        <span className="block text-xs font-semibold uppercase tracking-[0.08em] text-ink-muted">Observação</span>
+        {note}
+      </p>
+    ) : null;
+  if (!open && !note)
+    return (
+      <button onClick={() => setOpen(true)} className="mt-1 inline-flex min-h-11 items-center gap-1.5 text-sm font-semibold text-primary hover:underline">
+        <StickyNote size={16} /> Adicionar observação
+      </button>
+    );
+  return (
+    <label className="mt-2 block">
+      <span className="mb-1 block text-xs font-semibold uppercase tracking-[0.08em] text-ink-muted">Observação</span>
+      <textarea
+        value={note ?? ""}
+        onChange={(e) => onChange(e.target.value)}
+        // Continua aberta enquanto a pessoa apaga e reescreve; vazia, fecha ao sair do campo.
+        onFocus={() => setOpen(true)}
+        onBlur={() => setOpen(false)}
+        autoFocus={open}
+        maxLength={NOTE_MAX}
+        rows={2}
+        aria-label={title ? `Observação de ${title}` : "Observação do canto"}
+        placeholder="Ex.: capotraste na 1ª casa"
+        className="field-sizing-content min-h-16 w-full resize-none rounded-[6px] border border-border bg-surface px-3 py-2 text-base outline-none focus:border-primary focus:ring-2 focus:ring-gold/40"
+      />
+    </label>
   );
 }
 

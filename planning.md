@@ -124,7 +124,7 @@ interface Mass {
   updatedAt: string;
 }
 interface MassSlot { id: string; moment: MomentId | 'extra'; label: string; items: MassItem[] } // vários cantos por momento
-interface MassItem { songId: number; transpose: number }  // tom só desta missa (semitons)
+interface MassItem { songId: number; transpose: number; note?: string }  // tom (semitons) e observação só desta missa
 ```
 
 **Fase 3: tabelas de autenticação**

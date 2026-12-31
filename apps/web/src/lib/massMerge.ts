@@ -15,12 +15,24 @@ function pick<T>(base: T, local: T, server: T): T {
   return same(local, base) ? server : local;
 }
 
-function mergeItems(base: MassSlot["items"], local: MassSlot["items"], server: MassSlot["items"]) {
-  if (same(local, base)) return server;
-  if (same(server, base)) return local;
-  // Os dois mexeram: fica a lista daqui e entram os cantos novos de lá (que não estavam na base).
+type Items = MassSlot["items"];
+// O banco devolve as chaves do JSON em outra ordem: compara pelos valores.
+const itemsKey = (items: Items) => items.map((i) => [i.songId, i.transpose, i.note ?? ""]);
+
+function mergeItems(base: Items, local: Items, server: Items): Items {
+  if (same(itemsKey(local), itemsKey(base))) return server;
+  if (same(itemsKey(server), itemsKey(base))) return local;
+  // Os dois mexeram: fica a lista daqui (tom e observação de cada canto: vale o lado que mudou)
+  // e entram os cantos novos de lá (que não estavam na base).
+  const merged = local.map((l) => {
+    const b = base.find((x) => x.songId === l.songId);
+    const s = server.find((x) => x.songId === l.songId);
+    if (!b || !s) return l;
+    const note = pick(b.note ?? "", l.note ?? "", s.note ?? "");
+    return { songId: l.songId, transpose: pick(b.transpose, l.transpose, s.transpose), ...(note ? { note } : {}) };
+  });
   const extra = server.filter((s) => !local.some((l) => l.songId === s.songId) && !base.some((b) => b.songId === s.songId));
-  return [...local, ...extra];
+  return [...merged, ...extra];
 }
 
 function mergeSlots(base: MassSlot[], local: MassSlot[], server: MassSlot[]): MassSlot[] {

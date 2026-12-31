@@ -67,6 +67,14 @@ describe("Missa (massBodySchema)", () => {
     fails(massBodySchema.safeParse({ slots: [slot({ items: [{ songId: 1, transpose: 1.5 }] })] }));
   });
 
+  it("observação do canto: opcional, sem espaços nas pontas, até 300 caracteres", () => {
+    const withNote = (note: unknown) => massBodySchema.safeParse({ slots: [slot({ items: [{ songId: 1, transpose: 0, note }] })] });
+    expect(ok(withNote("  Capotraste na 1ª casa ")).slots[0].items[0]).toEqual({ songId: 1, transpose: 0, note: "Capotraste na 1ª casa" });
+    ok(withNote("a".repeat(300)));
+    fails(withNote("a".repeat(301)));
+    fails(withNote(1));
+  });
+
   it("data aaaa-mm-dd válida e horário HH:mm", () => {
     ok(massBodySchema.safeParse({ date: "2028-02-29", time: "23:59" }));
     fails(massBodySchema.safeParse({ date: "2026-02-30" }));

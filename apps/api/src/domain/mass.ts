@@ -28,9 +28,13 @@ export type YearId = (typeof YEARS)[number];
 export const TRANSPOSE_MIN = -6;
 export const TRANSPOSE_MAX = 5;
 
+/** Observação do canto na missa (ex.: "capotraste na 1ª casa"). */
+export const NOTE_MAX = 300;
+
 export interface MassItem {
   songId: number;
   transpose: number;
+  note?: string;
 }
 
 export interface MassSlot {

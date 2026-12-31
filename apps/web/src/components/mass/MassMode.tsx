@@ -530,6 +530,17 @@ export function MassMode() {
                   {formatNumber(song.number)}
                   {song.composer && ` · ${song.composer}`}
                 </p>
+                {step.item?.note?.trim() && (
+                  <p
+                    className="mb-5 whitespace-pre-line break-words rounded-r-[10px] border-l-4 px-4 py-2.5 font-semibold leading-snug"
+                    style={{ borderColor: pal.chord, background: pal.soft, fontSize: Math.max(16, Math.round(fontSize * 0.75)) }}
+                  >
+                    <span className="block text-xs font-semibold uppercase tracking-[0.1em]" style={{ color: pal.muted }}>
+                      Observação
+                    </span>
+                    {step.item.note.trim()}
+                  </p>
+                )}
                 {scoreFailed && (
                   <p className="mb-4 text-sm" style={{ color: pal.muted }}>
                     Não conseguimos abrir a partitura agora. Mostrando a letra.

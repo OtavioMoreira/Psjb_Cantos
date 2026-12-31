@@ -150,6 +150,11 @@ Os eixos:
   - Controle −/+ em cada canto do editor, de **−6 a +5** (passando do limite, dá a volta), com "↺ Original (tom)" quando mudou.
   - O 👁 abre a cifra **já no tom desta missa**, com o mesmo controle de tom no topo. Pelo seletor (canto ainda fora da missa), a pré-visualização mostra o tom original.
   - O nome do tom segue a preferência de sustenidos/bemóis, igual à cifra. O mesmo tom vale no Modo Missa e no PDF.
+- **Observação por canto (31/12/2026):** cada canto da missa pode ter uma observação livre, até 300 caracteres (ex.: "capotraste na 1ª casa"; na Prece Eucarística, qual resposta do Mistério da fé usar). Fica no item da missa (`slots[].items[].note`, sem migration) e não altera o canto do repertório. Campo vazio = sem observação.
+  - **Quem escreve:** quem pode editar a missa; quem recebeu só lê. Duplicar e "Usar como base" copiam as observações.
+  - **Onde aparece:** no editor, no **Modo Missa** (caixa entre o título e a letra ou partitura, também no "Só letra"), no **PDF da missa** (embaixo do tom, nas duas versões) e na **lista de cantos** do WhatsApp (até 2 linhas, para caber em 1 página). Não entra no roteiro da celebração.
+  - **Evangelho:** o folheto não é canto e não tem observação.
+  - **Edição ao mesmo tempo:** se uma pessoa muda o tom e outra a observação do mesmo canto, ficam as duas.
 - **Edição:**
   - Reordenar momentos com ↑/↓ ou arrastando no desktop.
   - Remover canto mostra "Desfazer".

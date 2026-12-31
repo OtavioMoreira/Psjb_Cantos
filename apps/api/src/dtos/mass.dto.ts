@@ -1,9 +1,10 @@
 import { z } from "zod";
-import { canEditMass, massAccess, MOMENTS, SEASONS, TRANSPOSE_MAX, TRANSPOSE_MIN, YEARS, type Mass, type MassAccess, type MassViewer } from "../domain/mass.js";
+import { canEditMass, massAccess, MOMENTS, NOTE_MAX, SEASONS, TRANSPOSE_MAX, TRANSPOSE_MIN, YEARS, type Mass, type MassAccess, type MassViewer } from "../domain/mass.js";
 
 const itemSchema = z.object({
   songId: z.number().int().positive(),
   transpose: z.number().int().min(TRANSPOSE_MIN).max(TRANSPOSE_MAX).default(0),
+  note: z.string().trim().max(NOTE_MAX, `A observação pode ter até ${NOTE_MAX} caracteres.`).optional(),
 });
 
 const slotSchema = z

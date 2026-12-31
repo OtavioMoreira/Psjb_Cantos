@@ -226,13 +226,15 @@ export async function generateMassPdf(mass: Mass, songsById: Map<number, Song>, 
       return;
     }
     const { item, song } = entry;
+    doc.setFont("helvetica", "bold").setFontSize(10.5);
+    const noteLines: string[] = item.note?.trim() ? doc.splitTextToSize(clean(`Obs.: ${item.note.trim()}`), width - 4) : [];
     // Depois de um folheto, o canto seguinte sempre começa numa página nova (a do folheto é dele).
     if (i === 0 || opts.pagePerSong || items[i - 1].kind === "gospel") {
       doc.addPage();
       y = PAGE.top;
     } else {
       y += lineH * 1.6;
-      ensure(28 + lineH * 4);
+      ensure(28 + noteLines.length * 5 + lineH * 4);
     }
     songPages.push(doc.getNumberOfPages());
 
@@ -258,6 +260,18 @@ export async function generateMassPdf(mass: Mass, songsById: Map<number, Song>, 
       color(COLOR.muted);
       doc.text(clean(meta.join("  ·  ")), PAGE.margin, y);
       y += 4;
+    }
+    // Observação do canto nesta missa, com um filete dourado ao lado.
+    if (noteLines.length) {
+      y += 2.5;
+      for (const l of noteLines) {
+        ensure(5);
+        doc.setFont("helvetica", "bold").setFontSize(10.5);
+        color(COLOR.ink);
+        doc.text(l, PAGE.margin + 4, y);
+        doc.setFillColor(COLOR.gold[0], COLOR.gold[1], COLOR.gold[2]).rect(PAGE.margin, y - 3.8, 0.9, 5, "F");
+        y += 5;
+      }
     }
     doc.setDrawColor(COLOR.line[0], COLOR.line[1], COLOR.line[2]).line(PAGE.margin, y, PAGE.w - PAGE.margin, y);
     y += lineH * 1.3;

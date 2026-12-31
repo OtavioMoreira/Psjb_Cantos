@@ -50,7 +50,7 @@ describe.skipIf(!dbUrl)("PgMassRepository", () => {
 
   it("guarda data e hora exatamente como enviadas (sem erro de fuso) e os momentos em JSON", async () => {
     const owner = await factory.user();
-    const slots = [{ id: "s1", moment: "entrada" as const, label: "Entrada", items: [{ songId: 77, transpose: -2 }] }];
+    const slots = [{ id: "s1", moment: "entrada" as const, label: "Entrada", items: [{ songId: 77, transpose: -2, note: "Capotraste na 1ª casa" }] }];
     const m = await repos.masses.create(owner.id, mass({ date: "2026-12-31", time: "23:30", season: "natal", year: "A", slots }));
     expect(m).toMatchObject({ date: "2026-12-31", time: "23:30", season: "natal", year: "A", slots, sharedWith: [], shareToken: null });
     expect(m.owner).toEqual({ id: owner.id, name: owner.name, photoUrl: null });

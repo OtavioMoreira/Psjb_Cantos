@@ -45,6 +45,24 @@ describe("Juntar alterações de duas pessoas na mesma missa", () => {
     expect(mergeMass(base, local, server).slots[0].items[0].transpose).toBe(-1);
   });
 
+  it("um mudou o tom e o outro a observação do mesmo canto: ficam os dois", () => {
+    const withItem = (item: MassSlot["items"][number]) => ({ ...base, slots: [{ ...slot("entrada"), items: [item] }, base.slots[1], base.slots[2]] });
+    const toned = withItem({ songId: 1, transpose: -1 });
+    const noted = withItem({ songId: 1, transpose: 0, note: "Capotraste na 1ª casa" });
+    const both = { songId: 1, transpose: -1, note: "Capotraste na 1ª casa" };
+    expect(mergeMass(base, toned, noted).slots[0].items).toEqual([both]);
+    expect(mergeMass(base, noted, toned).slots[0].items).toEqual([both]);
+    // Apagada lá e tom mudado aqui: a observação sai.
+    expect("note" in mergeMass(noted, withItem(both), base).slots[0].items[0]).toBe(false);
+  });
+
+  it("a ordem das chaves que vem do banco não conta como alteração", () => {
+    const base2 = { ...base, slots: [{ ...slot("entrada"), items: [{ note: "Capo 1", songId: 1, transpose: 0 }] }] };
+    const local = { ...base, slots: [{ ...slot("entrada"), items: [{ songId: 1, transpose: 0, note: "Capo 1" }] }] };
+    const server = { ...base, slots: [{ ...slot("entrada"), items: [] }] };
+    expect(mergeMass(base2, local, server).slots[0].items).toEqual([]);
+  });
+
   it("momento novo de cada lado entra na posição certa", () => {
     const local = { ...base, slots: [base.slots[0], slot("acao", [7], "Ação de graças"), base.slots[1], base.slots[2]] };
     const server = { ...base, slots: [...base.slots, slot("saida", [8])] };

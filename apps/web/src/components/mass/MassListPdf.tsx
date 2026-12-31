@@ -68,7 +68,7 @@ export function MassListPdf({ mass }: { mass: Mass }) {
         <ListMusic size={16} className="text-gold-ink" /> Lista de cantos (PDF)
       </h3>
       <p className="mt-1 text-sm text-ink-muted">
-        Uma página com o momento, o número, o título e o tom de cada canto, para mandar no grupo do WhatsApp.
+        Uma página com o momento, o número, o título, o tom e a observação de cada canto, para mandar no grupo do WhatsApp.
       </p>
       <div className="mt-3 flex flex-wrap gap-2">
         {canShareFiles && (

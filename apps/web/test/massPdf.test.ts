@@ -33,7 +33,7 @@ describe("PDF da missa com o folheto do Evangelho", () => {
       year: "A",
       updatedAt: "",
       slots: [
-        { id: "a", moment: "entrada", label: "Entrada", items: [{ songId: 1, transpose: 0 }] },
+        { id: "a", moment: "entrada", label: "Entrada", items: [{ songId: 1, transpose: 0, note: "Capotraste na casa 1" }] },
         { id: "e", moment: "evangelho", label: "Evangelho", items: [], gospelId: 7 },
         { id: "c", moment: "comunhao", label: "Comunhão", items: [{ songId: 2, transpose: 0 }] },
       ],
@@ -45,6 +45,8 @@ describe("PDF da missa com o folheto do Evangelho", () => {
     expect(name).toBe("missa-domingo-2026-12-20.pdf");
     expect(saved).not.toBeNull();
     const out = await PDFDocument.load(await saved!.arrayBuffer());
+    // O jsPDF não comprime: a observação do canto aparece no texto do arquivo.
+    expect(Buffer.from(await saved!.arrayBuffer()).toString("latin1")).toContain("Obs.: Capotraste na casa 1");
     // Capa, Entrada, 2 páginas do folheto, Comunhão.
     const widths = out.getPages().map((p) => Math.round(p.getWidth()));
     expect(widths).toEqual([595, 595, 612, 612, 595]);
